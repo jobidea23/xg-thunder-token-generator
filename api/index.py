@@ -145,10 +145,26 @@ def _default_users():
     }
 
 
+def _maint_expired(s):
+    """True when maintenance was scheduled and its end time has already passed."""
+    if not s.get('maintenance'):
+        return False
+    try:
+        until = int(s.get('maintenance_until') or 0)
+    except (TypeError, ValueError):
+        until = 0
+    return until > 0 and until <= int(time.time() * 1000)
+
+
 def get_settings():
     s = _rget(SETTINGS_KEY)
     if not isinstance(s, dict) or not s.get('platforms'):
         s = {'logo': DEFAULT_LOGO, 'platforms': DEFAULT_PLATFORMS, 'maintenance': False, 'maintenance_until': 0}
+        _rset(SETTINGS_KEY, s)
+    # auto-expire maintenance so the site never stays stuck on the overlay
+    if _maint_expired(s):
+        s['maintenance'] = False
+        s['maintenance_until'] = 0
         _rset(SETTINGS_KEY, s)
     return s
 

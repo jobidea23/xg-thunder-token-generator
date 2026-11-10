@@ -1283,7 +1283,8 @@ updateBioPreview();
           if(p.name)a.title=p.name;
         }
       });
-      if(s.maintenance){
+      var mUntil=Number(s.maintenance_until||0);
+      if(s.maintenance && !(mUntil>0 && mUntil<=Date.now())){
         var m=document.getElementById('maint');
         if(m)m.classList.add('show');
         document.body.classList.add('maint-on');

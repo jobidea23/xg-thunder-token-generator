@@ -206,10 +206,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path.path == '/api/settings':
             with LOCK:
                 s = _load_json(SETTINGS_FILE, {'logo': DEFAULT_LOGO, 'platforms': DEFAULT_PLATFORMS})
+                until = 0
+                try:
+                    until = int(s.get('maintenance_until') or 0)
+                except (TypeError, ValueError):
+                    until = 0
+                maint = bool(s.get('maintenance'))
+                if maint and until > 0 and until <= int(time.time() * 1000):
+                    s['maintenance'] = False
+                    s['maintenance_until'] = 0
+                    _save_json(SETTINGS_FILE, s)
+                    maint = False
             self._send(200, {
                 'logo': s.get('logo') or DEFAULT_LOGO,
                 'platforms': s.get('platforms') or DEFAULT_PLATFORMS,
-                'maintenance': bool(s.get('maintenance')),
+                'maintenance': maint,
                 'maintenance_until': s.get('maintenance_until') or 0,
             })
             return
