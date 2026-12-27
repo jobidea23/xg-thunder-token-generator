@@ -35,7 +35,6 @@ SETTINGS_FILE = os.path.join(BASE_DIR, 'settings.json')
 USERS_FILE = os.path.join(BASE_DIR, 'users.json')
 USAGE_FILE = os.path.join(BASE_DIR, 'usage.json')
 UPLOADS_DIR = os.path.join(BASE_DIR, 'uploads')
-USAGE_MAX = 300
 LOCK = threading.Lock()
 
 SESSIONS = {}
@@ -138,7 +137,16 @@ def get_usage():
 
 def _save_usage(entries):
     with LOCK:
-        _save_json(USAGE_FILE, entries[:USAGE_MAX])
+        _save_json(USAGE_FILE, entries)
+
+
+def _verify_session_password(sess, pw):
+    if not sess or not pw:
+        return False
+    with LOCK:
+        users = _load_json(USERS_FILE, {})
+    me = users.get(sess.get('username'), {})
+    return verify_pw(str(pw), me.get('password', ''))
 
 
 def _usage_summary(e):
@@ -199,16 +207,8 @@ def _record_usage_token(eat, src, res):
         'last_bio': '',
         'last_bio_at': 0,
     }
-    if (entries and uid and str(entries[0].get('account_id') or '') == uid
-            and now - int(entries[0].get('ts') or 0) < 60000):
-        old = entries[0]
-        rec['id'] = old.get('id') or rec['id']
-        rec['bio_updates'] = int(old.get('bio_updates') or 0)
-        rec['last_bio'] = old.get('last_bio') or ''
-        rec['last_bio_at'] = int(old.get('last_bio_at') or 0)
-        entries[0] = rec
-    else:
-        entries.insert(0, rec)
+    # every generation is stored separately, newest first
+    entries.insert(0, rec)
     try:
         _save_usage(entries)
     except Exception:
@@ -431,6 +431,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             '/api/admin/settings': self._save_settings,
             '/api/admin/logo': self._upload_logo,
             '/api/admin/users': self._save_user,
+            '/api/admin/verify-password': self._verify_password_route,
+            '/api/admin/usage/delete': self._usage_delete,
             '/api/admin/usage/clear': self._usage_clear,
         }
         if path.path in routes:
@@ -556,8 +558,46 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
         self._send(404, {'success': False, 'error': 'Usage entry not found'})
 
+    def _verify_password_route(self):
+        sess = self._require_auth()
+        if not sess:
+            return
+        body = self._read_json_body()
+        pw = str(body.get('password') or '')
+        if not _verify_session_password(sess, pw):
+            self._send(403, {'success': False, 'error': 'Galat password'})
+            return
+        self._send(200, {'success': True})
+
+    def _usage_delete(self):
+        sess = self._require_auth()
+        if not sess:
+            return
+        body = self._read_json_body()
+        eid = str(body.get('id') or '').strip()
+        pw = str(body.get('password') or '')
+        if not _verify_session_password(sess, pw):
+            self._send(403, {'success': False, 'error': 'Galat password'})
+            return
+        if not eid:
+            self._send(400, {'success': False, 'error': 'Activity id required'})
+            return
+        entries = get_usage()
+        new = [e for e in entries if str(e.get('id') or '') != eid]
+        if len(new) == len(entries):
+            self._send(404, {'success': False, 'error': 'Activity not found'})
+            return
+        _save_usage(new)
+        self._send(200, {'success': True})
+
     def _usage_clear(self):
-        if not self._require_auth(role='developer'):
+        sess = self._require_auth(role='developer')
+        if not sess:
+            return
+        body = self._read_json_body()
+        pw = str(body.get('password') or '')
+        if not _verify_session_password(sess, pw):
+            self._send(403, {'success': False, 'error': 'Galat password'})
             return
         _save_usage([])
         self._send(200, {'success': True})
@@ -567,6 +607,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not sess:
             return
         body = self._read_json_body()
+        if isinstance(body.get('platforms'), list):
+            pw = str(body.get('password') or '')
+            if not _verify_session_password(sess, pw):
+                self._send(403, {'success': False, 'error': 'Galat password. Platform link edit nahi hua.'})
+                return
         with LOCK:
             s = _load_json(SETTINGS_FILE, {'logo': DEFAULT_LOGO, 'platforms': DEFAULT_PLATFORMS})
             if body.get('logo') is not None:

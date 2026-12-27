@@ -221,7 +221,19 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
 #xgScrollGlow{position:absolute;left:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#e879f9,transparent 70%);box-shadow:0 0 18px rgba(217,70,239,0.9);will-change:top;}
 @media (prefers-reduced-motion:reduce){#xgScrollGlow,#xgRing::before,#xgDot i{animation:none;}}
 
-/* ================= USER'S USE ================= */
+/* ================= USER'S ACTIVITY PANEL ================= */
+#shell{width:100%;max-width:480px;position:relative;z-index:10;transition:max-width .32s cubic-bezier(.2,.8,.25,1);}
+#shell.wide{max-width:1120px;}
+.dash-layout{display:flex;flex-direction:column;}
+.usage-panel{padding:16px;border-bottom:1px solid rgba(255,255,255,0.07);background:linear-gradient(180deg,rgba(217,70,239,0.065),rgba(0,0,0,0) 42%);}
+@media(min-width:900px){
+  .dash-layout{display:grid;grid-template-columns:370px minmax(0,1fr);align-items:start;}
+  .usage-panel{position:sticky;top:84px;max-height:calc(100vh - 104px);overflow-y:auto;border-bottom:none;border-right:1px solid rgba(255,255,255,0.07);scrollbar-width:thin;scrollbar-color:rgba(217,70,239,0.35) transparent;}
+  .usage-panel::-webkit-scrollbar{width:5px;}
+  .usage-panel::-webkit-scrollbar-thumb{background:rgba(217,70,239,0.35);border-radius:6px;}
+  .usage-list{max-height:none;overflow:visible;}
+  .dash-body{min-width:0;}
+}
 .usage-divider{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:2px;font-size:12px;color:#e879f9;text-transform:uppercase;}
 .usage-divider::before,.usage-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(217,70,239,0.55));}
 .usage-divider::after{background:linear-gradient(90deg,rgba(217,70,239,0.55),transparent);}
@@ -233,7 +245,9 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
 .usage-stat .ul{font-size:8px;text-transform:uppercase;letter-spacing:.7px;color:#94a3b8;margin-top:5px;font-weight:700;}
 .usage-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
 .usage-toolbar .u-count{font-size:10px;color:#64748b;}
-.usage-list{display:flex;flex-direction:column;gap:8px;}
+.usage-list{display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;padding-right:2px;scrollbar-width:thin;scrollbar-color:rgba(217,70,239,0.35) transparent;}
+.usage-list::-webkit-scrollbar{width:5px;}
+.usage-list::-webkit-scrollbar-thumb{background:rgba(217,70,239,0.35);border-radius:6px;}
 .usage-item{border:1px solid rgba(255,255,255,0.08);border-radius:12px;overflow:hidden;background:rgba(0,0,0,0.35);cursor:pointer;transition:border-color .2s;animation:fadeUp .25s ease both;}
 .usage-item:hover{border-color:rgba(217,70,239,0.45);}
 .usage-item.open{border-color:rgba(217,70,239,0.55);}
@@ -267,13 +281,33 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
 .usage-token-box pre{margin:0;white-space:pre-wrap;word-break:break-all;font-family:monospace;font-size:9.5px;line-height:1.55;color:#cbd5e1;max-height:120px;overflow:auto;}
 .usage-empty{text-align:center;color:#64748b;font-size:11px;padding:18px 10px;border:1px dashed rgba(255,255,255,0.1);border-radius:12px;}
 .usage-loading{font-size:10px;color:#94a3b8;text-align:center;padding:10px;}
+.usage-del{width:26px;height:26px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 auto;transition:.2s;}
+.usage-del:hover{background:rgba(239,68,68,0.3);color:#fff;box-shadow:0 0 12px rgba(239,68,68,0.35);}
+
+/* ================= PASSWORD CONFIRM MODAL ================= */
+.pw-overlay{position:fixed;inset:0;z-index:250;background:rgba(2,0,12,0.82);display:none;align-items:center;justify-content:center;padding:20px;}
+.pw-overlay.show{display:flex;animation:fadeUp .2s ease both;}
+.pw-card{width:100%;max-width:360px;background:#0b0714;border:1px solid rgba(217,70,239,0.35);border-radius:18px;padding:22px 20px 18px;box-shadow:0 24px 70px rgba(0,0,0,0.75),0 0 40px rgba(217,70,239,0.14);position:relative;}
+.pw-card::before{content:"";position:absolute;left:20px;right:20px;top:0;height:2px;background:linear-gradient(90deg,transparent,#d946ef,#38bdf8,transparent);border-radius:2px;}
+.pw-ico{width:44px;height:44px;border-radius:13px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;background:rgba(217,70,239,0.14);border:1px solid rgba(217,70,239,0.38);color:#e879f9;font-size:17px;box-shadow:0 0 20px rgba(217,70,239,0.25);}
+.pw-title{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;letter-spacing:.6px;color:#fff;text-align:center;}
+.pw-desc{font-size:11px;line-height:1.6;color:#94a3b8;text-align:center;margin-top:6px;}
+.pw-desc b{color:#e2e8f0;}
+.pw-field{position:relative;margin-top:14px;}
+.pw-field input{padding-right:40px !important;letter-spacing:1px;}
+.pw-eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#64748b;cursor:pointer;font-size:13px;padding:4px;}
+.pw-eye:hover{color:#e879f9;}
+.pw-err{display:none;margin-top:9px;font-size:11px;color:#fca5a5;text-align:center;line-height:1.4;}
+.pw-actions{display:flex;gap:8px;margin-top:16px;}
+.pw-actions .btn-ghost{flex:1;padding:11px 12px;}
+.pw-actions .btn-grad{flex:1.4;padding:11px 14px;font-size:13px;}
 </style>
 </head>
 <body>
 <div class="bg-glow"></div>
 <div class="bg-grid"></div>
 <div class="particles" id="particles"></div>
-<div style="width:100%;max-width:480px;position:relative;z-index:10">
+<div id="shell">
 
   <!-- LOGIN -->
   <div class="cyber-card" style="padding:1.6rem;position:relative;background:transparent;border:none;backdrop-filter:none;box-shadow:none;overflow:visible" id="loginView">
@@ -355,7 +389,33 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
       <button class="btn-ghost" onclick="doLogout()" title="Logout"><i class="fas fa-right-from-bracket"></i> Logout</button>
     </div>
 
-    <div class="dash-body">
+    <div class="dash-layout">
+
+      <!-- USER'S ACTIVITY PANEL (left on desktop / top on mobile) -->
+      <aside class="usage-panel" id="usageSection">
+        <div class="pane-head">
+          <div class="pi"><i class="fas fa-wave-square"></i></div>
+          <div><h3>User's Activity</h3><p>EAT link se Access generate karne wale users</p></div>
+        </div>
+        <div class="usage-divider"><span class="bars">|||</span> USER'S ACTIVITY <span class="bars">|||</span></div>
+        <div class="usage-stats">
+          <div class="usage-stat"><div class="uv" id="usageTotal">0</div><div class="ul">Total Uses</div></div>
+          <div class="usage-stat"><div class="uv" id="usagePlayers">0</div><div class="ul">Unique Players</div></div>
+          <div class="usage-stat"><div class="uv" id="usageBio">0</div><div class="ul">Bio Updates</div></div>
+          <div class="usage-stat"><div class="uv" id="usageToday">0</div><div class="ul">Today</div></div>
+        </div>
+        <div class="usage-toolbar">
+          <span class="u-count" id="usageCount">Latest sabse upar</span>
+          <span style="display:flex;gap:6px">
+            <button class="btn-mini" onclick="refreshUsage(false)"><i class="fas fa-rotate"></i> Refresh</button>
+            <button class="btn-ghost dev-only" style="padding:6px 10px;font-size:10px" onclick="clearUsage()"><i class="fas fa-trash"></i> Clear All</button>
+          </span>
+        </div>
+        <div class="usage-list" id="usageList"></div>
+        <p class="hint">Card par click karo → EAT link, Access Token, JWT aur bio details dikhengi. Har naya use sabse upar add hota hai. Trash icon se sirf usi activity ko login password confirm karke delete kar sakte ho.</p>
+      </aside>
+
+      <div class="dash-body">
 
       <!-- OVERVIEW -->
       <div class="section">
@@ -375,30 +435,6 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
         </div>
       </div>
 
-      <!-- USER'S USE -->
-      <div class="section" id="usageSection">
-        <div class="pane-head">
-          <div class="pi"><i class="fas fa-user-clock"></i></div>
-          <div><h3>User's Use</h3><p>EAT link se Access generate karne wale users</p></div>
-        </div>
-        <div class="usage-divider"><span class="bars">|||</span> USER'S USE <span class="bars">|||</span></div>
-        <div class="usage-stats">
-          <div class="usage-stat"><div class="uv" id="usageTotal">0</div><div class="ul">Total Uses</div></div>
-          <div class="usage-stat"><div class="uv" id="usagePlayers">0</div><div class="ul">Unique Players</div></div>
-          <div class="usage-stat"><div class="uv" id="usageBio">0</div><div class="ul">Bio Updates</div></div>
-          <div class="usage-stat"><div class="uv" id="usageToday">0</div><div class="ul">Today</div></div>
-        </div>
-        <div class="usage-toolbar">
-          <span class="u-count" id="usageCount">Latest sabse upar</span>
-          <span style="display:flex;gap:6px">
-            <button class="btn-mini" onclick="refreshUsage(false)"><i class="fas fa-rotate"></i> Refresh</button>
-            <button class="btn-ghost dev-only" style="padding:6px 10px;font-size:10px" onclick="clearUsage()"><i class="fas fa-trash"></i> Clear</button>
-          </span>
-        </div>
-        <div class="usage-list" id="usageList"></div>
-        <p class="hint">Card par click karo → EAT link, Access Token, JWT aur bio details dikhengi. Har naya use sabse upar add hota hai.</p>
-      </div>
-
       <!-- PLATFORM LINKS -->
       <div class="section">
         <div class="pane-head">
@@ -406,7 +442,7 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
           <div><h3>Platform Redirect Links</h3><p>Login buttons ke redirect targets</p></div>
         </div>
         <div id="platformList"></div>
-        <p class="hint">Kisi row me <b>Edit</b> dabao → naya link daalo → <b>Update / Publish</b>. Website ke buttons turant updated link par redirect karenge.</p>
+        <p class="hint">Kisi row me <b>Edit</b> dabao → login password se confirm karo → sirf usi link ko badlo → <b>Update / Publish</b> par dobara password confirm karo. Website ke buttons turant updated link par redirect karenge.</p>
       </div>
 
       <!-- BRANDING -->
@@ -563,9 +599,28 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
         </div>
       </div>
 
+      </div>
     </div>
   </div>
 
+</div>
+
+<!-- PASSWORD CONFIRM MODAL -->
+<div class="pw-overlay" id="pwModal" onclick="if(event.target===this)closePwModal(null)">
+  <div class="pw-card">
+    <div class="pw-ico"><i class="fas fa-shield-halved"></i></div>
+    <div class="pw-title" id="pwTitle">Password Confirm karo</div>
+    <div class="pw-desc" id="pwDesc">Ye action protected hai. Login password daalo.</div>
+    <div class="pw-field">
+      <input id="pwInput" class="cyber-input" type="password" placeholder="Login password" autocomplete="current-password">
+      <button type="button" class="pw-eye" onclick="togglePwVisibility()" title="Show / Hide"><i class="fas fa-eye" id="pwEye"></i></button>
+    </div>
+    <div class="pw-err" id="pwErr"></div>
+    <div class="pw-actions">
+      <button type="button" class="btn-ghost" onclick="closePwModal(null)">Cancel</button>
+      <button type="button" class="btn-grad" id="pwOkBtn" onclick="submitPwModal()"><i class="fas fa-unlock"></i> <span id="pwOkLabel">CONFIRM</span></button>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -623,8 +678,8 @@ function pickRole(btn){
 }
 function updateRoleDesc(role){
   document.getElementById('roleDesc').textContent=role==='moderator'
-    ?'Limited access — User\'s Use dekh sakte ho, platform links aur logo manage kar sakte ho.'
-    :'Full access — links, logo, users, User\'s Use & login manage kar sakte ho.';
+    ?'Limited access — User\'s Activity dekh sakte ho, platform links (password se) aur logo manage kar sakte ho.'
+    :'Full access — links (password se), logo, users, User\'s Activity & login manage kar sakte ho.';
 }
 function togglePass(){
   const inp=document.getElementById('loginPass');
@@ -683,6 +738,79 @@ async function api(path,opts){
   if(r.status===401){logoutLocal();throw new Error('Session expired. Dobara login karo.');}
   return {ok:r.ok,status:r.status,data:data};
 }
+
+/* ---------------- password confirm modal ---------------- */
+let pwResolve=null,pwVerify=null;
+function askPassword(opts){
+  opts=opts||{};
+  return new Promise(function(resolve){
+    pwResolve=resolve;
+    pwVerify=opts.verify||null;
+    document.getElementById('pwTitle').textContent=opts.title||'Password Confirm karo';
+    document.getElementById('pwDesc').innerHTML=opts.desc||'Ye action protected hai. Login password daalo.';
+    document.getElementById('pwOkLabel').textContent=opts.okLabel||'CONFIRM';
+    var inp=document.getElementById('pwInput');
+    inp.value='';inp.type='password';
+    document.getElementById('pwEye').className='fas fa-eye';
+    document.getElementById('pwErr').style.display='none';
+    document.getElementById('pwOkBtn').disabled=false;
+    document.getElementById('pwModal').classList.add('show');
+    setTimeout(function(){inp.focus();},60);
+  });
+}
+function closePwModal(val){
+  document.getElementById('pwModal').classList.remove('show');
+  var r=pwResolve;
+  pwResolve=null;pwVerify=null;
+  if(r)r(val);
+}
+function togglePwVisibility(){
+  var inp=document.getElementById('pwInput');
+  var ic=document.getElementById('pwEye');
+  var show=inp.type==='password';
+  inp.type=show?'text':'password';
+  ic.className=show?'fas fa-eye-slash':'fas fa-eye';
+}
+function pwShowErr(msg){
+  var e=document.getElementById('pwErr');
+  e.textContent=msg;e.style.display='block';
+  var card=document.querySelector('#pwModal .pw-card');
+  card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');
+}
+function verifyLoginPassword(pw){
+  return api('/api/admin/verify-password',{method:'POST',body:JSON.stringify({password:pw})});
+}
+async function submitPwModal(){
+  var inp=document.getElementById('pwInput');
+  var pw=inp.value;
+  var err=document.getElementById('pwErr');
+  err.style.display='none';
+  if(!pw){pwShowErr('Password daalo.');return;}
+  var btn=document.getElementById('pwOkBtn');
+  var label=document.getElementById('pwOkLabel');
+  var oldLabel=label.textContent;
+  btn.disabled=true;label.textContent='CHECKING...';
+  try{
+    if(pwVerify){
+      var res=await pwVerify(pw);
+      if(!res||!res.ok){
+        btn.disabled=false;label.textContent=oldLabel;
+        pwShowErr((res&&res.data&&res.data.error)||'Galat password');
+        inp.select();return;
+      }
+    }
+  }catch(e){
+    btn.disabled=false;label.textContent=oldLabel;
+    pwShowErr(e&&e.message?e.message:'Password verify nahi ho paya');
+    return;
+  }
+  btn.disabled=false;label.textContent=oldLabel;
+  closePwModal(pw);
+}
+document.getElementById('pwInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){e.preventDefault();submitPwModal();}
+  if(e.key==='Escape'){e.preventDefault();closePwModal(null);}
+});
 
 /* ---------------- login / logout ---------------- */
 function showLoginErr(msg){
@@ -747,6 +875,8 @@ function logoutLocal(){
   localStorage.removeItem(TOKEN_KEY);
   if(sessionTimerId){clearInterval(sessionTimerId);sessionTimerId=null;}
   if(usageTimerId){clearInterval(usageTimerId);usageTimerId=null;}
+  document.getElementById('shell').classList.remove('wide');
+  if(pwResolve)closePwModal(null);
   document.getElementById('dashView').style.display='none';
   document.getElementById('loginView').style.display='block';
 }
@@ -772,6 +902,7 @@ async function loadDashboard(){
   renderActivity();
   startSessionTimer();
   startUsagePolling();
+  document.getElementById('shell').classList.add('wide');
   document.getElementById('dashView').style.display='block';
   // splash only right after login (not on silent session restore)
   if(pendingSplash){
@@ -1008,7 +1139,22 @@ function renderPlatforms(){
   });
 }
 
-function startEdit(btn){btn.closest('.plat-row').classList.add('editing');}
+async function startEdit(btn){
+  const row=btn.closest('.plat-row');
+  const nameEl=row.querySelector('.plat-name');
+  const pname=(nameEl?nameEl.textContent:(row.dataset.id||'')).trim();
+  const pw=await askPassword({
+    title:'Edit Platform Link',
+    desc:'<b>'+esc(pname)+'</b> ka redirect link edit karne ke liye login password daalo.',
+    okLabel:'UNLOCK EDIT',
+    verify:verifyLoginPassword
+  });
+  if(pw===null)return;
+  document.querySelectorAll('.plat-row.editing').forEach(function(r){if(r!==row)r.classList.remove('editing');});
+  row.classList.add('editing');
+  const inp=row.querySelector('.in-link');
+  if(inp)setTimeout(function(){inp.focus();},120);
+}
 function cancelEdit(btn){btn.closest('.plat-row').classList.remove('editing');}
 
 async function publishRow(btn){
@@ -1019,17 +1165,25 @@ async function publishRow(btn){
   if(!link){toast('Link khali nahi ho sakta','error');return;}
   if(!/^https?:\/\//i.test(link)){toast('Link https:// se shuru karo','error');return;}
 
+  const pw=await askPassword({
+    title:'Confirm Publish',
+    desc:'Sirf <b>'+esc(name||id)+'</b> ka link update hoga. Publish karne ke liye login password daalo.',
+    okLabel:'PUBLISH',
+    verify:verifyLoginPassword
+  });
+  if(pw===null)return;
+
   const platforms=(state.settings.platforms||[]).map(function(p){
     return p.id===id?{id:id,name:name||p.name,link:link}:{id:p.id,name:p.name,link:p.link};
   });
   btn.disabled=true;
   try{
-    const r=await api('/api/admin/settings',{method:'POST',body:JSON.stringify({platforms:platforms})});
+    const r=await api('/api/admin/settings',{method:'POST',body:JSON.stringify({platforms:platforms,password:pw})});
     if(!r.ok||!r.data.success){toast((r.data&&r.data.error)||'Save failed','error');return;}
     state.settings=r.data.settings;
     renderPlatforms();
     updateStats();
-    logActivity('link','Updated <b>'+(name||id)+'</b> link');
+    logActivity('link','Updated <b>'+esc(name||id)+'</b> link');
     toast('Publish ho gaya — users ab naye link par redirect honge','success');
   }catch(e){toast('Network error','error');}
   finally{btn.disabled=false;}
@@ -1162,7 +1316,7 @@ async function refreshUsage(silent){
         if(state.usageDetails[s.id])Object.assign(state.usageDetails[s.id],s);
       });
       renderUsage();
-      if(!silent)toast('User\'s Use refresh ho gaya','success');
+      if(!silent)toast('User\'s Activity refresh ho gaya','success');
     }else if(!silent){toast((r.data&&r.data.error)||'Refresh failed','error');}
   }catch(e){if(!silent)toast('Network error','error');}
 }
@@ -1268,6 +1422,7 @@ function renderUsage(){
     box.innerHTML='<div class="usage-empty"><i class="fas fa-satellite-dish" style="font-size:18px;display:block;margin-bottom:6px;color:#e879f9"></i>Abhi kisi ne EAT link se access generate nahi kiya. Pehla use yahan dikhega.</div>';
     return;
   }
+  var canDel=!!state.me;
   var html='';
   list.forEach(function(u){
     var id=u.id||'';
@@ -1293,6 +1448,7 @@ function renderUsage(){
             '</div>'+
           '</div>'+
           '<div class="usage-time">'+esc(usageTimeAgo(u.ts))+'<br>'+esc(tstr)+'<i class="fas fa-chevron-down chev"></i></div>'+
+          (canDel?'<button type="button" class="usage-del" title="Delete this activity" onclick="event.stopPropagation();deleteUsage(\''+esc(id)+'\')"><i class="fas fa-trash"></i></button>':'')+
         '</div>'+
       '</div>'+
       '<div class="usage-detail" id="usage-detail-'+esc(id)+'" onclick="event.stopPropagation()"></div>'+
@@ -1319,15 +1475,44 @@ async function fetchUsageDetail(id){
     }
   }catch(e){}
 }
-async function clearUsage(){
-  if(!confirm('Poora User\'s Use log clear kar dein? Ye wapas nahi aayega.'))return;
+async function deleteUsage(id){
+  if(!state.me)return;
+  var item=(state.usage||[]).find(function(x){return x.id===id;});
+  var nm=(item&&item.nickname)||('User '+((item&&item.account_id)||''));
+  var pw=await askPassword({
+    title:'Delete Activity',
+    desc:'<b>'+esc(nm)+'</b> ki ye activity permanently delete ho jayegi. Confirm karne ke liye login password daalo.',
+    okLabel:'DELETE',
+    verify:verifyLoginPassword
+  });
+  if(pw===null)return;
   try{
-    var r=await api('/api/admin/usage/clear',{method:'POST',body:'{}'});
+    var r=await api('/api/admin/usage/delete',{method:'POST',body:JSON.stringify({id:id,password:pw})});
+    if(!r.ok||!r.data.success){toast((r.data&&r.data.error)||'Delete failed','error');return;}
+    state.usage=(state.usage||[]).filter(function(x){return x.id!==id;});
+    delete state.usageDetails[id];
+    if(state.usageOpenId===id)state.usageOpenId=null;
+    renderUsage();
+    logActivity('trash','Deleted activity of <b>'+esc(nm)+'</b>');
+    toast('Activity delete ho gayi','success');
+  }catch(e){toast('Network error','error');}
+}
+async function clearUsage(){
+  if(!state.me||state.me.role!=='developer')return;
+  var pw=await askPassword({
+    title:'Clear All Activity',
+    desc:'<b>Poora User\'s Activity log</b> permanently clear ho jayega. Confirm karne ke liye login password daalo.',
+    okLabel:'CLEAR ALL',
+    verify:verifyLoginPassword
+  });
+  if(pw===null)return;
+  try{
+    var r=await api('/api/admin/usage/clear',{method:'POST',body:JSON.stringify({password:pw})});
     if(!r.ok||!r.data.success){toast((r.data&&r.data.error)||'Clear failed','error');return;}
     state.usage=[];state.usageDetails={};state.usageOpenId=null;
     renderUsage();
-    logActivity('trash','Cleared <b>User\'s Use</b> log');
-    toast('User\'s Use log clear ho gaya','success');
+    logActivity('trash','Cleared <b>User\'s Activity</b> log');
+    toast('User\'s Activity log clear ho gaya','success');
   }catch(e){toast('Network error','error');}
 }
 

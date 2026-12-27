@@ -87,7 +87,6 @@ DEFAULT_PLATFORMS = [
 SETTINGS_KEY = 'xg:settings'
 USERS_KEY = 'xg:users'
 USAGE_KEY = 'xg:usage'
-USAGE_MAX = 300
 
 
 # ------------------------------------------------------------------ storage
@@ -184,7 +183,15 @@ def get_usage():
 
 
 def _save_usage(entries):
-    _rset(USAGE_KEY, entries[:USAGE_MAX])
+    _rset(USAGE_KEY, entries)
+
+
+def _verify_session_password(sess, pw):
+    if not sess or not pw:
+        return False
+    users = get_users()
+    me = users.get(sess.get('u'), {})
+    return verify_pw(str(pw), me.get('password', ''))
 
 
 def _usage_summary(e):
@@ -245,17 +252,8 @@ def _record_usage_token(eat, src, res):
         'last_bio': '',
         'last_bio_at': 0,
     }
-    # same player generates again within 60s -> refresh top card instead of duplicating
-    if (entries and uid and str(entries[0].get('account_id') or '') == uid
-            and now - int(entries[0].get('ts') or 0) < 60000):
-        old = entries[0]
-        rec['id'] = old.get('id') or rec['id']
-        rec['bio_updates'] = int(old.get('bio_updates') or 0)
-        rec['last_bio'] = old.get('last_bio') or ''
-        rec['last_bio_at'] = int(old.get('last_bio_at') or 0)
-        entries[0] = rec
-    else:
-        entries.insert(0, rec)
+    # every generation is stored separately, newest first
+    entries.insert(0, rec)
     try:
         _save_usage(entries)
     except Exception:
@@ -494,11 +492,47 @@ def api_admin_usage_detail():
     return jsonify(success=False, error='Usage entry not found'), 404
 
 
+@app.route('/api/admin/verify-password', methods=['POST'])
+def api_admin_verify_password():
+    sess, err = require_auth()
+    if err:
+        return err
+    body = request.get_json(silent=True) or {}
+    pw = str(body.get('password') or '')
+    if not _verify_session_password(sess, pw):
+        return jsonify(success=False, error='Galat password'), 403
+    return jsonify(success=True)
+
+
+@app.route('/api/admin/usage/delete', methods=['POST'])
+def api_admin_usage_delete():
+    sess, err = require_auth()
+    if err:
+        return err
+    body = request.get_json(silent=True) or {}
+    eid = str(body.get('id') or '').strip()
+    pw = str(body.get('password') or '')
+    if not _verify_session_password(sess, pw):
+        return jsonify(success=False, error='Galat password'), 403
+    if not eid:
+        return jsonify(success=False, error='Activity id required'), 400
+    entries = get_usage()
+    new = [e for e in entries if str(e.get('id') or '') != eid]
+    if len(new) == len(entries):
+        return jsonify(success=False, error='Activity not found'), 404
+    _save_usage(new)
+    return jsonify(success=True)
+
+
 @app.route('/api/admin/usage/clear', methods=['POST'])
 def api_admin_usage_clear():
     sess, err = require_auth(role='developer')
     if err:
         return err
+    body = request.get_json(silent=True) or {}
+    pw = str(body.get('password') or '')
+    if not _verify_session_password(sess, pw):
+        return jsonify(success=False, error='Galat password'), 403
     _save_usage([])
     return jsonify(success=True)
 
@@ -509,6 +543,10 @@ def api_save_settings():
     if err:
         return err
     body = request.get_json(silent=True) or {}
+    if isinstance(body.get('platforms'), list):
+        pw = str(body.get('password') or '')
+        if not _verify_session_password(sess, pw):
+            return jsonify(success=False, error='Galat password. Platform link edit nahi hua.'), 403
     s = get_settings()
     if body.get('logo') is not None:
         s['logo'] = str(body.get('logo')).strip()
