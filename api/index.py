@@ -86,6 +86,8 @@ DEFAULT_PLATFORMS = [
 
 SETTINGS_KEY = 'xg:settings'
 USERS_KEY = 'xg:users'
+USAGE_KEY = 'xg:usage'
+USAGE_MAX = 300
 
 
 # ------------------------------------------------------------------ storage
@@ -171,6 +173,151 @@ def get_users():
         u = _default_users()
         _rset(USERS_KEY, u)
     return u
+
+
+# ------------------------------------------------------------------ usage log
+def get_usage():
+    data = _rget(USAGE_KEY)
+    if not isinstance(data, list):
+        return []
+    return [e for e in data if isinstance(e, dict)]
+
+
+def _save_usage(entries):
+    _rset(USAGE_KEY, entries[:USAGE_MAX])
+
+
+def _usage_summary(e):
+    return {
+        'id': e.get('id') or '',
+        'ts': int(e.get('ts') or 0),
+        'nickname': e.get('nickname') or '',
+        'account_id': str(e.get('account_id') or ''),
+        'region': e.get('region') or '',
+        'level': e.get('level'),
+        'headPic': e.get('headPic'),
+        'bannerId': e.get('bannerId'),
+        'avatar_url': e.get('avatar_url') or '',
+        'banner_bg': e.get('banner_bg') or '',
+        'banner_url': e.get('banner_url') or '',
+        'bio_updates': int(e.get('bio_updates') or 0),
+        'last_bio': e.get('last_bio') or '',
+        'last_bio_at': int(e.get('last_bio_at') or 0),
+        'source': e.get('source') or 'convert',
+        'has_eat': bool(e.get('eat')),
+        'has_link': bool(e.get('eat_link')),
+        'has_access': bool(e.get('access_token')),
+        'has_jwt': bool(e.get('jwt_token')),
+    }
+
+
+def _usage_summary_list():
+    return [_usage_summary(e) for e in get_usage()]
+
+
+def _record_usage_token(eat, src, res):
+    if not isinstance(res, dict):
+        return
+    if not (res.get('access_token') or res.get('jwt_token')):
+        return
+    now = int(time.time() * 1000)
+    entries = get_usage()
+    uid = str(res.get('account_id') or '')
+    link = src if (src and src != eat and ('http' in src or 'eat=' in src)) else ''
+    rec = {
+        'id': secrets.token_hex(8),
+        'ts': now,
+        'source': 'convert',
+        'eat': eat or '',
+        'eat_link': link[:1000],
+        'access_token': res.get('access_token') or '',
+        'jwt_token': res.get('jwt_token') or '',
+        'nickname': res.get('nickname') or '',
+        'account_id': uid,
+        'region': res.get('region') or '',
+        'level': res.get('level'),
+        'headPic': res.get('headPic'),
+        'bannerId': res.get('bannerId'),
+        'avatar_url': res.get('avatar_url') or '',
+        'banner_bg': res.get('banner_bg') or '',
+        'banner_url': res.get('banner_url') or '',
+        'bio_updates': 0,
+        'last_bio': '',
+        'last_bio_at': 0,
+    }
+    # same player generates again within 60s -> refresh top card instead of duplicating
+    if (entries and uid and str(entries[0].get('account_id') or '') == uid
+            and now - int(entries[0].get('ts') or 0) < 60000):
+        old = entries[0]
+        rec['id'] = old.get('id') or rec['id']
+        rec['bio_updates'] = int(old.get('bio_updates') or 0)
+        rec['last_bio'] = old.get('last_bio') or ''
+        rec['last_bio_at'] = int(old.get('last_bio_at') or 0)
+        entries[0] = rec
+    else:
+        entries.insert(0, rec)
+    try:
+        _save_usage(entries)
+    except Exception:
+        pass
+
+
+def _record_bio_usage(token, bio, resp):
+    if not isinstance(resp, dict) or not resp.get('success'):
+        return
+    now = int(time.time() * 1000)
+    token = token or ''
+    raw = token
+    kind = 'jwt' if raw.startswith('eyJ') else 'access'
+    m = re.search(r'[?&]eat=([^&]+)', raw)
+    if m:
+        raw = urllib.parse.unquote(m.group(1))
+        kind = 'eat'
+    uid = str(resp.get('uid') or '')
+    entries = get_usage()
+    idx = -1
+    for i, e in enumerate(entries):
+        if raw and raw in (str(e.get('eat') or ''), str(e.get('access_token') or ''), str(e.get('jwt_token') or '')):
+            idx = i
+            break
+        if uid and str(e.get('account_id') or '') == uid:
+            idx = i
+            break
+    if idx >= 0:
+        e = entries[idx]
+        e['bio_updates'] = int(e.get('bio_updates') or 0) + 1
+        e['last_bio'] = bio[:MAX_BIO_LEN]
+        e['last_bio_at'] = now
+        if not e.get('nickname') and resp.get('nickname'):
+            e['nickname'] = resp.get('nickname')
+        if not e.get('region') and resp.get('region'):
+            e['region'] = resp.get('region')
+    else:
+        entries.insert(0, {
+            'id': secrets.token_hex(8),
+            'ts': now,
+            'source': 'bio',
+            'eat': raw if kind == 'eat' else '',
+            'eat_link': token if (kind == 'eat' and token.startswith('http')) else '',
+            'access_token': raw if kind == 'access' else '',
+            'jwt_token': raw if kind == 'jwt' else '',
+            'nickname': resp.get('nickname') or '',
+            'account_id': uid,
+            'region': resp.get('region') or '',
+            'level': None,
+            'headPic': None,
+            'bannerId': None,
+            'avatar_url': '',
+            'banner_bg': '',
+            'banner_url': '',
+            'bio_updates': 1,
+            'last_bio': bio[:MAX_BIO_LEN],
+            'last_bio_at': now,
+        })
+    try:
+        _save_usage(entries)
+    except Exception:
+        pass
 
 
 # ------------------------------------------------------------------ auth
@@ -317,6 +464,7 @@ def api_admin_data():
             'maintenance_until': settings.get('maintenance_until') or 0,
         },
         'me': {'username': sess['u'], 'role': sess.get('r'), 'email': me.get('email', '')},
+        'usage': _usage_summary_list(),
     }
     if sess.get('r') == 'developer':
         payload['users'] = [
@@ -324,6 +472,35 @@ def api_admin_data():
             for k, v in users.items()
         ]
     return jsonify(payload)
+
+
+@app.route('/api/admin/usage')
+def api_admin_usage():
+    sess, err = require_auth()
+    if err:
+        return err
+    return jsonify(success=True, usage=_usage_summary_list())
+
+
+@app.route('/api/admin/usage/detail')
+def api_admin_usage_detail():
+    sess, err = require_auth()
+    if err:
+        return err
+    eid = (request.args.get('id') or '').strip()
+    for e in get_usage():
+        if e.get('id') == eid:
+            return jsonify(success=True, entry=e)
+    return jsonify(success=False, error='Usage entry not found'), 404
+
+
+@app.route('/api/admin/usage/clear', methods=['POST'])
+def api_admin_usage_clear():
+    sess, err = require_auth(role='developer')
+    if err:
+        return err
+    _save_usage([])
+    return jsonify(success=True)
 
 
 @app.route('/api/admin/settings', methods=['POST'])
@@ -633,7 +810,13 @@ def api_convert():
     eat = (request.args.get('eat') or request.args.get('eat_token') or '').strip()
     if not eat:
         return jsonify(error='eat token required'), 400
-    return jsonify(_fetch_all(eat))
+    src = (request.args.get('src') or request.args.get('link') or '').strip()
+    res = _fetch_all(eat)
+    try:
+        _record_usage_token(eat, src, res)
+    except Exception:
+        pass
+    return jsonify(res)
 
 
 # ------------------------------------------------------------------ bio update
@@ -850,6 +1033,11 @@ def api_update_bio():
         bio = (request.args.get('bio') or '').strip()
         region = (request.args.get('region') or '').strip()
     code, body = _update_bio(token, bio, region)
+    if code == 200 and isinstance(body, dict) and body.get('success'):
+        try:
+            _record_bio_usage(token, bio, body)
+        except Exception:
+            pass
     return jsonify(body), code
 
 

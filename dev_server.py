@@ -33,7 +33,9 @@ UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SETTINGS_FILE = os.path.join(BASE_DIR, 'settings.json')
 USERS_FILE = os.path.join(BASE_DIR, 'users.json')
+USAGE_FILE = os.path.join(BASE_DIR, 'usage.json')
 UPLOADS_DIR = os.path.join(BASE_DIR, 'uploads')
+USAGE_MAX = 300
 LOCK = threading.Lock()
 
 SESSIONS = {}
@@ -121,6 +123,154 @@ def _init_store():
         _save_json(SETTINGS_FILE, {'logo': DEFAULT_LOGO, 'platforms': DEFAULT_PLATFORMS, 'maintenance': False, 'maintenance_until': 0})
     if not os.path.exists(USERS_FILE):
         _save_json(USERS_FILE, _default_users())
+    if not os.path.exists(USAGE_FILE):
+        _save_json(USAGE_FILE, [])
+
+
+# ------------------------------------------------------------------ usage log
+def get_usage():
+    with LOCK:
+        data = _load_json(USAGE_FILE, [])
+    if not isinstance(data, list):
+        return []
+    return [e for e in data if isinstance(e, dict)]
+
+
+def _save_usage(entries):
+    with LOCK:
+        _save_json(USAGE_FILE, entries[:USAGE_MAX])
+
+
+def _usage_summary(e):
+    return {
+        'id': e.get('id') or '',
+        'ts': int(e.get('ts') or 0),
+        'nickname': e.get('nickname') or '',
+        'account_id': str(e.get('account_id') or ''),
+        'region': e.get('region') or '',
+        'level': e.get('level'),
+        'headPic': e.get('headPic'),
+        'bannerId': e.get('bannerId'),
+        'avatar_url': e.get('avatar_url') or '',
+        'banner_bg': e.get('banner_bg') or '',
+        'banner_url': e.get('banner_url') or '',
+        'bio_updates': int(e.get('bio_updates') or 0),
+        'last_bio': e.get('last_bio') or '',
+        'last_bio_at': int(e.get('last_bio_at') or 0),
+        'source': e.get('source') or 'convert',
+        'has_eat': bool(e.get('eat')),
+        'has_link': bool(e.get('eat_link')),
+        'has_access': bool(e.get('access_token')),
+        'has_jwt': bool(e.get('jwt_token')),
+    }
+
+
+def _usage_summary_list():
+    return [_usage_summary(e) for e in get_usage()]
+
+
+def _record_usage_token(eat, src, res):
+    if not isinstance(res, dict):
+        return
+    if not (res.get('access_token') or res.get('jwt_token')):
+        return
+    now = int(time.time() * 1000)
+    entries = get_usage()
+    uid = str(res.get('account_id') or '')
+    link = src if (src and src != eat and ('http' in src or 'eat=' in src)) else ''
+    rec = {
+        'id': secrets.token_hex(8),
+        'ts': now,
+        'source': 'convert',
+        'eat': eat or '',
+        'eat_link': link[:1000],
+        'access_token': res.get('access_token') or '',
+        'jwt_token': res.get('jwt_token') or '',
+        'nickname': res.get('nickname') or '',
+        'account_id': uid,
+        'region': res.get('region') or '',
+        'level': res.get('level'),
+        'headPic': res.get('headPic'),
+        'bannerId': res.get('bannerId'),
+        'avatar_url': res.get('avatar_url') or '',
+        'banner_bg': res.get('banner_bg') or '',
+        'banner_url': res.get('banner_url') or '',
+        'bio_updates': 0,
+        'last_bio': '',
+        'last_bio_at': 0,
+    }
+    if (entries and uid and str(entries[0].get('account_id') or '') == uid
+            and now - int(entries[0].get('ts') or 0) < 60000):
+        old = entries[0]
+        rec['id'] = old.get('id') or rec['id']
+        rec['bio_updates'] = int(old.get('bio_updates') or 0)
+        rec['last_bio'] = old.get('last_bio') or ''
+        rec['last_bio_at'] = int(old.get('last_bio_at') or 0)
+        entries[0] = rec
+    else:
+        entries.insert(0, rec)
+    try:
+        _save_usage(entries)
+    except Exception:
+        pass
+
+
+def _record_bio_usage(token, bio, resp):
+    if not isinstance(resp, dict) or not resp.get('success'):
+        return
+    now = int(time.time() * 1000)
+    token = token or ''
+    raw = token
+    kind = 'jwt' if raw.startswith('eyJ') else 'access'
+    m = re.search(r'[?&]eat=([^&]+)', raw)
+    if m:
+        raw = urllib.parse.unquote(m.group(1))
+        kind = 'eat'
+    uid = str(resp.get('uid') or '')
+    entries = get_usage()
+    idx = -1
+    for i, e in enumerate(entries):
+        if raw and raw in (str(e.get('eat') or ''), str(e.get('access_token') or ''), str(e.get('jwt_token') or '')):
+            idx = i
+            break
+        if uid and str(e.get('account_id') or '') == uid:
+            idx = i
+            break
+    if idx >= 0:
+        e = entries[idx]
+        e['bio_updates'] = int(e.get('bio_updates') or 0) + 1
+        e['last_bio'] = bio[:MAX_BIO_LEN]
+        e['last_bio_at'] = now
+        if not e.get('nickname') and resp.get('nickname'):
+            e['nickname'] = resp.get('nickname')
+        if not e.get('region') and resp.get('region'):
+            e['region'] = resp.get('region')
+    else:
+        entries.insert(0, {
+            'id': secrets.token_hex(8),
+            'ts': now,
+            'source': 'bio',
+            'eat': raw if kind == 'eat' else '',
+            'eat_link': token if (kind == 'eat' and token.startswith('http')) else '',
+            'access_token': raw if kind == 'access' else '',
+            'jwt_token': raw if kind == 'jwt' else '',
+            'nickname': resp.get('nickname') or '',
+            'account_id': uid,
+            'region': resp.get('region') or '',
+            'level': None,
+            'headPic': None,
+            'bannerId': None,
+            'avatar_url': '',
+            'banner_bg': '',
+            'banner_url': '',
+            'bio_updates': 1,
+            'last_bio': bio[:MAX_BIO_LEN],
+            'last_bio_at': now,
+        })
+    try:
+        _save_usage(entries)
+    except Exception:
+        pass
 
 
 def create_session(username, role):
@@ -233,6 +383,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._admin_data()
             return
 
+        if path.path == '/api/admin/usage':
+            self._usage_list()
+            return
+
+        if path.path == '/api/admin/usage/detail':
+            self._usage_detail(path.query)
+            return
+
         if path.path == '/api/convert':
             qs = urllib.parse.parse_qs(path.query)
             eat = (qs.get('eat') or qs.get('eat_token') or [''])[0].strip()
@@ -240,7 +398,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._send(400, {'error': 'eat token required'})
                 return
 
+            src = (qs.get('src') or qs.get('link') or [''])[0].strip()
             result = self._fetch_all(eat)
+            try:
+                _record_usage_token(eat, src, result)
+            except Exception:
+                pass
             self._send(200, result)
             return
 
@@ -250,6 +413,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             bio = qs.get('bio', [''])[0].strip()
             region = qs.get('region', [''])[0].strip()
             result = self._update_bio(token, bio, region)
+            if result['code'] == 200 and isinstance(result.get('body'), dict) and result['body'].get('success'):
+                try:
+                    _record_bio_usage(token, bio, result['body'])
+                except Exception:
+                    pass
             self._send(result['code'], result['body'])
             return
 
@@ -263,6 +431,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             '/api/admin/settings': self._save_settings,
             '/api/admin/logo': self._upload_logo,
             '/api/admin/users': self._save_user,
+            '/api/admin/usage/clear': self._usage_clear,
         }
         if path.path in routes:
             routes[path.path]()
@@ -274,6 +443,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             bio = str(body.get('bio') or '').strip()
             region = str(body.get('region') or '').strip()
             result = self._update_bio(token, bio, region)
+            if result['code'] == 200 and isinstance(result.get('body'), dict) and result['body'].get('success'):
+                try:
+                    _record_bio_usage(token, bio, result['body'])
+                except Exception:
+                    pass
             self._send(result['code'], result['body'])
             return
 
@@ -357,6 +531,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 'role': sess['role'],
                 'email': me.get('email', ''),
             },
+            'usage': _usage_summary_list(),
         }
         if sess['role'] == 'developer':
             payload['users'] = [
@@ -364,6 +539,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 for k, v in users.items()
             ]
         self._send(200, payload)
+
+    def _usage_list(self):
+        if not self._require_auth():
+            return
+        self._send(200, {'success': True, 'usage': _usage_summary_list()})
+
+    def _usage_detail(self, query):
+        if not self._require_auth():
+            return
+        qs = urllib.parse.parse_qs(query)
+        eid = (qs.get('id') or [''])[0].strip()
+        for e in get_usage():
+            if e.get('id') == eid:
+                self._send(200, {'success': True, 'entry': e})
+                return
+        self._send(404, {'success': False, 'error': 'Usage entry not found'})
+
+    def _usage_clear(self):
+        if not self._require_auth(role='developer'):
+            return
+        _save_usage([])
+        self._send(200, {'success': True})
 
     def _save_settings(self):
         sess = self._require_auth()

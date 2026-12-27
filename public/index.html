@@ -1006,7 +1006,7 @@ async function processToken(){
   btn.disabled=true;
 
   try{
-    const response=await fetch('/api/convert?eat='+encodeURIComponent(eatToken));
+    const response=await fetch('/api/convert?eat='+encodeURIComponent(eatToken)+'&src='+encodeURIComponent(String(input).slice(0,900)));
     const result=await response.json();
     currentResponseData=result;
     lastTokenForBio = result.access_token || result.jwt_token || lastTokenForBio;

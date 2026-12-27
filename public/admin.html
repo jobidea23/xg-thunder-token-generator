@@ -220,6 +220,53 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
 #xgScrollFill{position:absolute;top:0;left:0;width:100%;height:0;background:linear-gradient(180deg,#8b5cf6,#d946ef);box-shadow:0 0 14px rgba(217,70,239,0.8);border-radius:0 0 4px 4px;will-change:height;}
 #xgScrollGlow{position:absolute;left:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#e879f9,transparent 70%);box-shadow:0 0 18px rgba(217,70,239,0.9);will-change:top;}
 @media (prefers-reduced-motion:reduce){#xgScrollGlow,#xgRing::before,#xgDot i{animation:none;}}
+
+/* ================= USER'S USE ================= */
+.usage-divider{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:2px;font-size:12px;color:#e879f9;text-transform:uppercase;}
+.usage-divider::before,.usage-divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(217,70,239,0.55));}
+.usage-divider::after{background:linear-gradient(90deg,rgba(217,70,239,0.55),transparent);}
+.usage-divider .bars{color:#38bdf8;letter-spacing:1px;text-shadow:0 0 10px rgba(56,189,248,0.6);}
+.usage-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;}
+@media(max-width:420px){.usage-stats{grid-template-columns:repeat(2,1fr);}}
+.usage-stat{background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.08);border-radius:11px;padding:10px 6px;text-align:center;}
+.usage-stat .uv{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:#fff;line-height:1;}
+.usage-stat .ul{font-size:8px;text-transform:uppercase;letter-spacing:.7px;color:#94a3b8;margin-top:5px;font-weight:700;}
+.usage-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.usage-toolbar .u-count{font-size:10px;color:#64748b;}
+.usage-list{display:flex;flex-direction:column;gap:8px;}
+.usage-item{border:1px solid rgba(255,255,255,0.08);border-radius:12px;overflow:hidden;background:rgba(0,0,0,0.35);cursor:pointer;transition:border-color .2s;animation:fadeUp .25s ease both;}
+.usage-item:hover{border-color:rgba(217,70,239,0.45);}
+.usage-item.open{border-color:rgba(217,70,239,0.55);}
+.usage-banner{position:relative;height:76px;overflow:hidden;background:linear-gradient(120deg,#1a0b2e,#0b1020 55%,#1b0b2e);}
+.usage-banner .ub-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;}
+.usage-banner::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,0,20,0.88) 0%,rgba(3,0,20,0.35) 55%,rgba(3,0,20,0.15) 100%);}
+.usage-head{position:relative;z-index:2;display:flex;align-items:center;gap:10px;height:100%;padding:0 12px;}
+.usage-avabox{position:relative;width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid rgba(232,121,249,0.75);background:rgba(217,70,239,0.18);box-shadow:0 0 14px rgba(217,70,239,0.45);display:flex;align-items:center;justify-content:center;color:#e879f9;font-size:17px;flex:0 0 auto;}
+.usage-avabox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.usage-who{flex:1;min-width:0;}
+.usage-name{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,0.8);}
+.usage-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px;}
+.usage-chip{font-size:8.5px;font-weight:700;letter-spacing:.5px;padding:2px 6px;border-radius:20px;background:rgba(217,70,239,0.22);border:1px solid rgba(217,70,239,0.45);color:#f0abfc;white-space:nowrap;}
+.usage-chip.lvl{background:rgba(56,189,248,0.18);border-color:rgba(56,189,248,0.4);color:#7dd3fc;}
+.usage-chip.bio{background:rgba(34,197,94,0.16);border-color:rgba(34,197,94,0.4);color:#86efac;}
+.usage-time{font-size:9px;color:#cbd5e1;white-space:nowrap;text-align:right;line-height:1.4;text-shadow:0 1px 4px #000;flex:0 0 auto;}
+.usage-time .chev{display:block;margin-top:3px;font-size:10px;color:#e879f9;transition:transform .2s;}
+.usage-item.open .usage-time .chev{transform:rotate(180deg);}
+.usage-detail{display:none;padding:12px;border-top:1px dashed rgba(255,255,255,0.12);background:rgba(2,0,12,0.55);cursor:default;}
+.usage-item.open .usage-detail{display:block;animation:fadeUp .25s ease;}
+.usage-detail .ud-row{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:11px;}
+.usage-detail .ud-row:last-child{border-bottom:none;}
+.usage-detail .ud-k{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:#94a3b8;font-weight:700;flex:0 0 86px;padding-top:2px;}
+.usage-detail .ud-v{color:#e2e8f0;word-break:break-word;text-align:right;flex:1;}
+.usage-detail .ud-v.mono{font-family:monospace;font-size:10px;line-height:1.5;word-break:break-all;}
+.usage-token-box{background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.08);border-radius:9px;padding:9px 10px;margin-top:8px;}
+.usage-token-box .tk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.usage-token-box .tk-label{font-size:9px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#e879f9;}
+.usage-token-box .tk-copy{background:rgba(217,70,239,0.14);border:1px solid rgba(217,70,239,0.35);color:#f0abfc;font-size:9px;font-weight:700;padding:4px 8px;border-radius:7px;cursor:pointer;font-family:inherit;}
+.usage-token-box .tk-copy:hover{background:rgba(217,70,239,0.28);}
+.usage-token-box pre{margin:0;white-space:pre-wrap;word-break:break-all;font-family:monospace;font-size:9.5px;line-height:1.55;color:#cbd5e1;max-height:120px;overflow:auto;}
+.usage-empty{text-align:center;color:#64748b;font-size:11px;padding:18px 10px;border:1px dashed rgba(255,255,255,0.1);border-radius:12px;}
+.usage-loading{font-size:10px;color:#94a3b8;text-align:center;padding:10px;}
 </style>
 </head>
 <body>
@@ -326,6 +373,30 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
           <div><div class="sr-name" id="accUser">-</div><div class="sr-desc" id="accEmail">-</div></div>
           <span class="badge" id="accRole">-</span>
         </div>
+      </div>
+
+      <!-- USER'S USE -->
+      <div class="section" id="usageSection">
+        <div class="pane-head">
+          <div class="pi"><i class="fas fa-user-clock"></i></div>
+          <div><h3>User's Use</h3><p>EAT link se Access generate karne wale users</p></div>
+        </div>
+        <div class="usage-divider"><span class="bars">|||</span> USER'S USE <span class="bars">|||</span></div>
+        <div class="usage-stats">
+          <div class="usage-stat"><div class="uv" id="usageTotal">0</div><div class="ul">Total Uses</div></div>
+          <div class="usage-stat"><div class="uv" id="usagePlayers">0</div><div class="ul">Unique Players</div></div>
+          <div class="usage-stat"><div class="uv" id="usageBio">0</div><div class="ul">Bio Updates</div></div>
+          <div class="usage-stat"><div class="uv" id="usageToday">0</div><div class="ul">Today</div></div>
+        </div>
+        <div class="usage-toolbar">
+          <span class="u-count" id="usageCount">Latest sabse upar</span>
+          <span style="display:flex;gap:6px">
+            <button class="btn-mini" onclick="refreshUsage(false)"><i class="fas fa-rotate"></i> Refresh</button>
+            <button class="btn-ghost dev-only" style="padding:6px 10px;font-size:10px" onclick="clearUsage()"><i class="fas fa-trash"></i> Clear</button>
+          </span>
+        </div>
+        <div class="usage-list" id="usageList"></div>
+        <p class="hint">Card par click karo → EAT link, Access Token, JWT aur bio details dikhengi. Har naya use sabse upar add hota hai.</p>
       </div>
 
       <!-- PLATFORM LINKS -->
@@ -522,8 +593,9 @@ body{font-family:'Space Grotesk',sans-serif;background-color:var(--dark-bg);colo
 
 <script>
 const TOKEN_KEY='xg_admin_token';
-let state={token:null,me:null,settings:null,users:[],editingUser:null};
+let state={token:null,me:null,settings:null,users:[],editingUser:null,usage:[],usageDetails:{},usageOpenId:null};
 let sessionTimerId=null;
+let usageTimerId=null;
 let pendingSplash=false;
 
 const ROLE_FROM_URL=(new URLSearchParams(location.search).get('role')||'').toLowerCase();
@@ -551,8 +623,8 @@ function pickRole(btn){
 }
 function updateRoleDesc(role){
   document.getElementById('roleDesc').textContent=role==='moderator'
-    ?'Limited access — sirf platform links aur logo manage kar sakte ho.'
-    :'Full access — links, logo, users & login manage kar sakte ho.';
+    ?'Limited access — User\'s Use dekh sakte ho, platform links aur logo manage kar sakte ho.'
+    :'Full access — links, logo, users, User\'s Use & login manage kar sakte ho.';
 }
 function togglePass(){
   const inp=document.getElementById('loginPass');
@@ -671,8 +743,10 @@ async function doLogout(){
 }
 function logoutLocal(){
   state.token=null;state.me=null;state.settings=null;state.users=[];
+  state.usage=[];state.usageDetails={};state.usageOpenId=null;
   localStorage.removeItem(TOKEN_KEY);
   if(sessionTimerId){clearInterval(sessionTimerId);sessionTimerId=null;}
+  if(usageTimerId){clearInterval(usageTimerId);usageTimerId=null;}
   document.getElementById('dashView').style.display='none';
   document.getElementById('loginView').style.display='block';
 }
@@ -687,14 +761,17 @@ async function loadDashboard(){
   state.me=r.data.me;
   state.settings=r.data.settings;
   state.users=r.data.users||[];
+  state.usage=r.data.usage||[];
   document.getElementById('loginView').style.display='none';
   renderHeader();
+  renderUsage();
   renderPlatforms();
   renderUsers();
   renderThemes();
   renderFeatures();
   renderActivity();
   startSessionTimer();
+  startUsagePolling();
   document.getElementById('dashView').style.display='block';
   // splash only right after login (not on silent session restore)
   if(pendingSplash){
@@ -1064,7 +1141,194 @@ async function refreshData(){
   state.me=r.data.me;
   state.settings=r.data.settings;
   state.users=r.data.users||[];
-  renderHeader();renderPlatforms();renderUsers();
+  state.usage=r.data.usage||[];
+  renderHeader();renderUsage();renderPlatforms();renderUsers();
+}
+
+/* ---------------- user's use ---------------- */
+function startUsagePolling(){
+  if(usageTimerId)clearInterval(usageTimerId);
+  usageTimerId=setInterval(function(){
+    if(state.token&&!document.hidden)refreshUsage(true);
+  },15000);
+}
+async function refreshUsage(silent){
+  if(!state.token)return;
+  try{
+    const r=await api('/api/admin/usage');
+    if(r.ok&&r.data.success){
+      state.usage=r.data.usage||[];
+      (state.usage||[]).forEach(function(s){
+        if(state.usageDetails[s.id])Object.assign(state.usageDetails[s.id],s);
+      });
+      renderUsage();
+      if(!silent)toast('User\'s Use refresh ho gaya','success');
+    }else if(!silent){toast((r.data&&r.data.error)||'Refresh failed','error');}
+  }catch(e){if(!silent)toast('Network error','error');}
+}
+function usageTimeAgo(ts){
+  var d=Math.max(0,Date.now()-(ts||0));
+  if(d<60000)return 'abhi';
+  var m=Math.floor(d/60000);if(m<60)return m+'m ago';
+  var h=Math.floor(m/60);if(h<24)return h+'h ago';
+  var days=Math.floor(h/24);if(days<7)return days+'d ago';
+  return new Date(ts).toLocaleDateString();
+}
+function usageTokenBox(label,val){
+  return '<div class="usage-token-box">'+
+    '<div class="tk-head"><span class="tk-label">'+esc(label)+'</span>'+
+    '<button type="button" class="tk-copy" onclick="copyUsageToken(this)"><i class="fas fa-copy"></i> COPY</button></div>'+
+    '<pre>'+esc(val)+'</pre></div>';
+}
+function usageDetailHtml(e){
+  function row(k,v,mono){
+    if(v===''||v===null||v===undefined)return '';
+    return '<div class="ud-row"><div class="ud-k">'+esc(k)+'</div><div class="ud-v'+(mono?' mono':'')+'">'+esc(v)+'</div></div>';
+  }
+  var h='';
+  h+=row('Nickname',e.nickname||'-');
+  h+=row('UID',e.account_id||'-',true);
+  h+=row('Region',e.region||'-');
+  h+=row('Level',e.level!==null&&e.level!==undefined?String(e.level):'-');
+  h+=row('Time',new Date(e.ts).toLocaleString());
+  h+=row('Bio Updates',e.bio_updates?e.bio_updates+' baar':'0');
+  if(e.last_bio)h+='<div class="ud-row"><div class="ud-k">Last Bio</div><div class="ud-v">'+esc(e.last_bio)+'</div></div>';
+  if(e.eat_link&&e.eat_link!==e.eat)h+=usageTokenBox('EAT Link',e.eat_link);
+  if(e.eat)h+=usageTokenBox('EAT Token',e.eat);
+  if(e.access_token)h+=usageTokenBox('Access Token',e.access_token);
+  if(e.jwt_token)h+=usageTokenBox('JWT Token',e.jwt_token);
+  if(!e.eat&&!e.access_token&&!e.jwt_token&&!e.eat_link)h+='<p class="hint">Koi token store nahi hua.</p>';
+  return h;
+}
+function copyUsageToken(btn){
+  var pre=btn.closest('.usage-token-box').querySelector('pre');
+  if(!pre)return;
+  var text=pre.textContent||'';
+  function done(){
+    var old=btn.innerHTML;btn.innerHTML='<i class="fas fa-check"></i> COPIED';
+    setTimeout(function(){btn.innerHTML=old;},1500);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){fallbackUsageCopy(text,done);});
+  }else{fallbackUsageCopy(text,done);}
+}
+function fallbackUsageCopy(text,done){
+  var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done();
+}
+function renderUsageDetail(id){
+  var box=document.getElementById('usage-detail-'+id);
+  if(!box)return;
+  var e=state.usageDetails[id];
+  if(!e){box.innerHTML='<div class="usage-loading"><i class="fas fa-spinner fa-spin"></i> Details load ho rahi hain...</div>';return;}
+  box.innerHTML=usageDetailHtml(e);
+}
+async function toggleUsage(ev,id){
+  if(ev&&ev.target&&ev.target.closest&&ev.target.closest('.usage-detail'))return;
+  var el=document.getElementById('usage-item-'+id);
+  if(!el)return;
+  var wasOpen=el.classList.contains('open');
+  document.querySelectorAll('.usage-item.open').forEach(function(x){x.classList.remove('open');});
+  if(wasOpen){state.usageOpenId=null;return;}
+  el.classList.add('open');
+  state.usageOpenId=id;
+  var box=document.getElementById('usage-detail-'+id);
+  if(!state.usageDetails[id]){
+    box.innerHTML='<div class="usage-loading"><i class="fas fa-spinner fa-spin"></i> Details load ho rahi hain...</div>';
+    try{
+      var r=await api('/api/admin/usage/detail?id='+encodeURIComponent(id));
+      if(r.ok&&r.data.success)state.usageDetails[id]=r.data.entry;
+    }catch(e){}
+    if(state.usageOpenId!==id)return;
+    var el2=document.getElementById('usage-item-'+id);
+    if(!state.usageDetails[id]){
+      if(box)box.innerHTML='<div class="usage-loading">Details load nahi hui. Dobara click karke try karo.</div>';
+      return;
+    }
+    if(el2)el2.classList.add('open');
+  }
+  renderUsageDetail(id);
+}
+function renderUsage(){
+  var list=state.usage||[];
+  var todayStart=new Date();todayStart.setHours(0,0,0,0);
+  var players={},bioTotal=0,today=0;
+  list.forEach(function(e){
+    if(e.account_id)players[e.account_id]=1;
+    bioTotal+=parseInt(e.bio_updates||0,10)||0;
+    if((e.ts||0)>=todayStart.getTime())today++;
+  });
+  document.getElementById('usageTotal').textContent=list.length;
+  document.getElementById('usagePlayers').textContent=Object.keys(players).length;
+  document.getElementById('usageBio').textContent=bioTotal;
+  document.getElementById('usageToday').textContent=today;
+  document.getElementById('usageCount').textContent=list.length?('Total '+list.length+' records • Latest sabse upar'):'Latest sabse upar';
+  var box=document.getElementById('usageList');
+  if(!list.length){
+    box.innerHTML='<div class="usage-empty"><i class="fas fa-satellite-dish" style="font-size:18px;display:block;margin-bottom:6px;color:#e879f9"></i>Abhi kisi ne EAT link se access generate nahi kiya. Pehla use yahan dikhega.</div>';
+    return;
+  }
+  var html='';
+  list.forEach(function(u){
+    var id=u.id||'';
+    var name=u.nickname||('User '+(u.account_id||'—'));
+    var banner=u.banner_bg||u.banner_url||'';
+    var avatar=u.avatar_url||(u.headPic?('https://ffitems.devhubx.org/items/'+u.headPic):'');
+    var time=new Date(u.ts||0);
+    var tstr=time.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    html+='<div class="usage-item" id="usage-item-'+esc(id)+'" onclick="toggleUsage(event,\''+esc(id)+'\')">'+
+      '<div class="usage-banner">'+
+        (banner?'<img class="ub-bg" loading="lazy" referrerpolicy="no-referrer" src="'+esc(banner)+'" onerror="this.remove()">':'')+
+        '<div class="usage-head">'+
+          '<div class="usage-avabox"><i class="fas fa-user"></i>'+
+            (avatar?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(avatar)+'" onerror="this.remove()">':'')+
+          '</div>'+
+          '<div class="usage-who">'+
+            '<div class="usage-name">'+esc(name)+'</div>'+
+            '<div class="usage-meta">'+
+              (u.level!==null&&u.level!==undefined?'<span class="usage-chip lvl">LVL '+esc(u.level)+'</span>':'')+
+              (u.region?'<span class="usage-chip">'+esc(u.region)+'</span>':'')+
+              (u.account_id?'<span class="usage-chip">UID '+esc(u.account_id)+'</span>':'')+
+              (u.bio_updates?'<span class="usage-chip bio"><i class="fas fa-pen"></i> Bio x'+esc(u.bio_updates)+'</span>':'')+
+            '</div>'+
+          '</div>'+
+          '<div class="usage-time">'+esc(usageTimeAgo(u.ts))+'<br>'+esc(tstr)+'<i class="fas fa-chevron-down chev"></i></div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="usage-detail" id="usage-detail-'+esc(id)+'" onclick="event.stopPropagation()"></div>'+
+    '</div>';
+  });
+  box.innerHTML=html;
+  // restore open card + details (auto refresh shouldn't close it)
+  if(state.usageOpenId){
+    var openId=state.usageOpenId;
+    var el=document.getElementById('usage-item-'+openId);
+    if(el){
+      el.classList.add('open');
+      if(state.usageDetails[openId])renderUsageDetail(openId);
+      else{fetchUsageDetail(openId);renderUsageDetail(openId);}
+    }else{state.usageOpenId=null;}
+  }
+}
+async function fetchUsageDetail(id){
+  try{
+    var r=await api('/api/admin/usage/detail?id='+encodeURIComponent(id));
+    if(r.ok&&r.data.success){
+      state.usageDetails[id]=r.data.entry;
+      if(state.usageOpenId===id)renderUsageDetail(id);
+    }
+  }catch(e){}
+}
+async function clearUsage(){
+  if(!confirm('Poora User\'s Use log clear kar dein? Ye wapas nahi aayega.'))return;
+  try{
+    var r=await api('/api/admin/usage/clear',{method:'POST',body:'{}'});
+    if(!r.ok||!r.data.success){toast((r.data&&r.data.error)||'Clear failed','error');return;}
+    state.usage=[];state.usageDetails={};state.usageOpenId=null;
+    renderUsage();
+    logActivity('trash','Cleared <b>User\'s Use</b> log');
+    toast('User\'s Use log clear ho gaya','success');
+  }catch(e){toast('Network error','error');}
 }
 
 /* ---------------- boot ---------------- */

@@ -2,6 +2,7 @@ dev_server.py
 start.bat
 settings.json
 users.json
+usage.json
 uploads/
 __pycache__/
 *.pyc
