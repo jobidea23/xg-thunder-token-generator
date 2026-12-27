@@ -16,14 +16,17 @@ import mimetypes
 
 PORT = 8000
 
-SESSION_API_ACCESS = 'https://ff-eat-token-to-access-token.vercel.app/Eat'
-SESSION_API_JWT = 'https://ff-eat-to-jwt-bio-update-m41nul.vercel.app/api/verify-token'
-BACKUP_API = 'https://access.killersharmabot.online/access'
-
-M_BASE = 'https://ff-long-bio-update-tools.vercel.app'
-M_KEY = 'm41nul-x'
+FF_BIO_KEY = os.environ.get('FF_BIO_KEY', '').strip()
+EAT_RUN_API = 'https://apis-temp.lovable.app/api/public/run?eat_token='
+JWT_API = 'https://apis-temp.lovable.app/api/public/token?access_token='
+JWT_API_BACKUP = 'https://bhuwan-access-to-jwt.vercel.app/token?access_token='
+XNF_BIO_API = 'https://xnf-bio-api.vercel.app/bio'
 WZ_API = 'https://wzlongsign.vercel.app/updatebio'
+FFTOOLS_BIO_API = 'https://www.fftools.site/api/update-bio'
+FFUTILS_BIO_API = 'https://bio.ffutils.tech/api/update_bio'
+BACKUP_API = 'https://access.killersharmabot.online/access'
 MAX_BIO_LEN = 280
+UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
 
 # ---------------------------------------------------------------- paths / store
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -488,10 +491,61 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def _fetch_url(self, url, timeout=15):
         req = urllib.request.Request(url)
-        req.add_header('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36')
+        req.add_header('User-Agent', UA)
         req.add_header('Accept', 'application/json')
         resp = urllib.request.urlopen(req, timeout=timeout)
         return resp.read().decode()
+
+    def _http_json(self, url, method='GET', body=None, timeout=20, headers=None):
+        req = urllib.request.Request(url, method=method)
+        req.add_header('User-Agent', UA)
+        req.add_header('Accept', 'application/json, text/plain, */*')
+        if headers:
+            for k, v in headers.items():
+                req.add_header(k, v)
+        if body is not None:
+            if isinstance(body, (dict, list)):
+                data = json.dumps(body).encode('utf-8')
+                req.add_header('Content-Type', 'application/json')
+            elif isinstance(body, str):
+                data = body.encode('utf-8')
+            else:
+                data = body
+            req.data = data
+        try:
+            resp = urllib.request.urlopen(req, timeout=timeout)
+            status = getattr(resp, 'status', 200) or 200
+            raw = resp.read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e:
+            status = e.code
+            try:
+                raw = e.read().decode('utf-8', 'replace')
+            except Exception:
+                raw = ''
+        except Exception:
+            return 0, None, ''
+        try:
+            return status, json.loads(raw), raw
+        except Exception:
+            return status, None, raw
+
+    def _jwt_from_access(self, access):
+        if not access:
+            return ''
+        enc = urllib.parse.quote(access, safe='')
+        for url in (JWT_API + enc, JWT_API_BACKUP + enc):
+            try:
+                status, data, raw = self._http_json(url, timeout=15)
+            except Exception:
+                continue
+            jwt = ''
+            if isinstance(data, dict):
+                jwt = data.get('token') or data.get('jwt') or data.get('jwt_token') or data.get('access_token') or ''
+            elif raw and raw.strip().startswith('eyJ'):
+                jwt = raw.strip()
+            if isinstance(jwt, str) and jwt.count('.') == 2:
+                return jwt
+        return ''
 
     def _fetch_all(self, eat):
         out = {'eat': eat, 'access_token': None, 'jwt_token': None,
@@ -500,71 +554,70 @@ class Handler(http.server.BaseHTTPRequestHandler):
                'avatar_url': None, 'banner_url': None, 'banner_bg': None,
                'errors': {}}
 
-        enc = urllib.parse.quote(eat)
+        enc = urllib.parse.quote(eat, safe='')
 
-        # --- Access token via session API ---
+        # --- XNF: EAT -> Access Token (+ basic profile) ---
         try:
-            data = json.loads(self._fetch_url(f'{SESSION_API_ACCESS}?eat_token={enc}'))
-            if isinstance(data, dict):
-                if data.get('access_token'):
-                    out['access_token'] = data['access_token']
-                    out['nickname'] = data.get('account_nickname') or out['nickname']
-                    out['region'] = data.get('region') or out['region']
-                    out['account_id'] = data.get('account_id') or out['account_id']
-                elif data.get('error'):
-                    out['errors']['access'] = data['error']
+            status, data, raw = self._http_json(f'{EAT_RUN_API}{enc}', timeout=25)
+            if isinstance(data, dict) and data.get('access_token'):
+                out['access_token'] = data['access_token']
+                out['nickname'] = data.get('nickname') or out['nickname']
+                out['region'] = data.get('region') or out['region']
+                out['account_id'] = str(data.get('account_id') or out['account_id'] or '')
+            else:
+                msg = ''
+                if isinstance(data, dict):
+                    msg = data.get('error') or data.get('message') or ''
+                if not msg:
+                    msg = (raw or '').strip()[:140]
+                out['errors']['access'] = msg or f'HTTP {status}'
         except Exception as e:
             out['errors']['access'] = str(e)
 
-        # --- JWT via session API ---
-        try:
-            data = json.loads(self._fetch_url(f'{SESSION_API_JWT}?eat_token={enc}'))
-            if isinstance(data, dict):
-                if data.get('jwt_token'):
-                    out['jwt_token'] = data['jwt_token']
-                    acc = data.get('account') or {}
-                    out['nickname'] = acc.get('nickname') or out['nickname']
-                    out['region'] = acc.get('region') or out['region']
-                    out['account_id'] = acc.get('uid') or out['account_id']
-                elif data.get('error'):
-                    out['errors']['jwt'] = data['error']
-        except Exception as e:
-            out['errors']['jwt'] = str(e)
+        # --- Access Token -> JWT ---
+        if out['access_token'] and not out['jwt_token']:
+            try:
+                jwt = self._jwt_from_access(out['access_token'])
+                if jwt:
+                    out['jwt_token'] = jwt
+                else:
+                    out['errors']['jwt'] = 'Failed to retrieve JWT'
+            except Exception as e:
+                out['errors']['jwt'] = str(e)
 
-        # --- Backup API (rich data: headPic, bannerId, level) ---
-        try:
-            data = json.loads(self._fetch_url(f'{BACKUP_API}?access_token={enc}'))
-            if isinstance(data, dict):
-                if data.get('access_token') and not out['access_token']:
-                    out['access_token'] = data['access_token']
-                out['nickname'] = data.get('nickname') or out['nickname']
-                out['region'] = data.get('lockRegion') or data.get('noti_region') or data.get('region') or out['region']
-                out['account_id'] = str(data.get('accountId') or data.get('account_id') or out['account_id'] or '')
-                if data.get('token'):
-                    out['jwt_token'] = data['token']
-                # Photo-related fields
-                head_pic = data.get('headPic') or data.get('headpic')
-                banner_id = data.get('bannerId') or data.get('banner_id')
-                level = data.get('level')
-                if head_pic:
-                    out['headPic'] = head_pic
-                    out['avatar_url'] = f'https://ffitems.devhubx.org/items/{head_pic}'
-                if banner_id:
-                    out['bannerId'] = banner_id
-                    out['banner_bg'] = f'https://ffitems.devhubx.org/items/{banner_id}'
-                if level is not None:
-                    out['level'] = level
-                if head_pic and banner_id and out.get('nickname') and level is not None:
-                    out['banner_url'] = (
-                        'https://image.killersharmabot.online/banner-image?headPic=' +
-                        str(head_pic) + '&bannerId=' + str(banner_id) +
-                        '&name=' + urllib.parse.quote(str(out['nickname'])) +
-                        '&level=' + str(level)
-                    )
-                if data.get('error') and 'access' not in out['errors']:
+        # --- Backup API (rich profile data: headPic, bannerId, level) ---
+        if out['access_token']:
+            try:
+                acc_enc = urllib.parse.quote(out['access_token'], safe='')
+                status, data, raw = self._http_json(f'{BACKUP_API}?access_token={acc_enc}', timeout=20)
+                if isinstance(data, dict) and not data.get('error'):
+                    out['nickname'] = data.get('nickname') or out['nickname']
+                    out['region'] = data.get('lockRegion') or data.get('noti_region') or data.get('region') or out['region']
+                    out['account_id'] = str(data.get('accountId') or data.get('account_id') or out['account_id'] or '')
+                    if data.get('token') and not out['jwt_token']:
+                        out['jwt_token'] = data['token']
+                    head_pic = data.get('headPic') or data.get('headpic')
+                    banner_id = data.get('bannerId') or data.get('banner_id')
+                    level = data.get('level')
+                    if head_pic:
+                        out['headPic'] = head_pic
+                        out['avatar_url'] = f'https://ffitems.devhubx.org/items/{head_pic}'
+                    if banner_id:
+                        out['bannerId'] = banner_id
+                        out['banner_bg'] = f'https://ffitems.devhubx.org/items/{banner_id}'
+                    if level is not None:
+                        out['level'] = level
+                    if head_pic and banner_id and out.get('nickname') and level is not None:
+                        out['banner_url'] = (
+                            'https://image.killersharmabot.online/banner-image?headPic=' +
+                            str(head_pic) + '&bannerId=' + str(banner_id) +
+                            '&name=' + urllib.parse.quote(str(out['nickname'])) +
+                            '&level=' + str(level)
+                        )
+                elif isinstance(data, dict) and data.get('error'):
                     out['errors']['backup'] = data['error']
-        except Exception as e:
-            out['errors']['backup'] = str(e)
+            except Exception as e:
+                out['errors']['backup'] = str(e)
 
         if not out['access_token'] and not out['jwt_token'] and out['errors']:
             out['error'] = '; '.join(out['errors'].values())
@@ -572,6 +625,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+    def _xnf_result(self, status, data, raw):
+        if isinstance(data, dict):
+            if data.get('success') is True:
+                return True, self._norm_bio_resp(data), ''
+            err = data.get('error') or ''
+            if not err and data.get('server_response'):
+                try:
+                    err = bytes.fromhex(str(data['server_response']).strip()).decode('utf-8', 'replace').strip()
+                except Exception:
+                    err = ''
+            if not err:
+                st = str(data.get('status') or '').replace('\u274c', '').strip()
+                code = data.get('http_code') or status
+                err = f'{st} (HTTP {code})' if st else f'HTTP {code}'
+            return False, None, err
+        txt = (raw or '').strip()
+        if txt:
+            m = re.search(r'STATUS:-\s*(.+)', txt, re.I)
+            st = m.group(1).strip() if m else ''
+            if status == 200 and st and 'success' in st.lower():
+                uid = re.search(r'UID\s*:-\s*([^\r\n]+)', txt, re.I)
+                reg = re.search(r'REGION:-\s*([^\r\n]+)', txt, re.I)
+                return True, {'success': True, 'nickname': '',
+                              'uid': (uid.group(1).strip() if uid else ''),
+                              'region': (reg.group(1).strip() if reg else ''),
+                              'platform': ''}, ''
+            return False, None, (st or txt[:140])
+        return False, None, f'HTTP {status}'
 
     def _update_bio(self, token, bio, region=''):
         if not token or not bio:
@@ -582,62 +664,129 @@ class Handler(http.server.BaseHTTPRequestHandler):
         m = re.search(r'[?&]eat=([^&]+)', token) if isinstance(token, str) else None
         if m:
             raw = urllib.parse.unquote(m.group(1))
-            is_url_eat = True
+            kind = 'eat'
         else:
             raw = token.strip()
-            is_url_eat = False
+            kind = 'jwt' if raw.startswith('eyJ') else 'access'
 
         if not raw:
             return {'code': 400, 'body': {'success': False, 'error': 'Could not extract token'}}
 
-        enc = urllib.parse.quote(raw)
-        enc_bio = urllib.parse.quote(bio)
-        enc_region = urllib.parse.quote(region or '')
+        enc_bio = urllib.parse.quote(bio, safe='')
+        reg = (region or '').strip().upper()
+        extras = f'&region={urllib.parse.quote(reg)}' if reg else ''
 
-        def json_url(url):
-            try:
-                return json.loads(self._fetch_url(url, timeout=25))
-            except urllib.error.HTTPError as e:
-                try:
-                    return json.loads(e.read().decode('utf-8', 'replace'))
-                except Exception:
-                    return {}
-            except Exception:
-                return {}
+        def call_xnf(jwt=None, access=None):
+            if jwt:
+                url = f'{XNF_BIO_API}?bio={enc_bio}&jwt={urllib.parse.quote(jwt, safe="")}{extras}'
+            else:
+                url = f'{XNF_BIO_API}?bio={enc_bio}&access={urllib.parse.quote(access, safe="")}{extras}'
+            st, data, r = self._http_json(url, timeout=15)
+            return self._xnf_result(st, data, r)
 
-        if is_url_eat:
-            calls = [
-                f'{M_BASE}/api/eat-to-bio?eat_token={enc}&bio={enc_bio}&key={M_KEY}',
-                f'{WZ_API}?token={enc}&bio={enc_bio}&region={enc_region}',
-            ]
-        elif raw.startswith('eyJ'):
-            calls = [
-                f'{WZ_API}?token={enc}&bio={enc_bio}&region={enc_region}',
-                f'{M_BASE}/api/bio?access_token={enc}&bio={enc_bio}&key={M_KEY}',
-                f'{M_BASE}/api/eat-to-bio?eat_token={enc}&bio={enc_bio}&key={M_KEY}',
-            ]
-        else:
-            calls = [
-                f'{M_BASE}/api/bio?access_token={enc}&bio={enc_bio}&key={M_KEY}',
-                f'{WZ_API}?token={enc}&bio={enc_bio}&region={enc_region}',
-                f'{M_BASE}/api/eat-to-bio?eat_token={enc}&bio={enc_bio}&key={M_KEY}',
-            ]
-
-        last_msg = 'Bio update failed'
-        last_code = 0
-        for url in calls:
-            data = json_url(url)
+        def call_wz(tok):
+            url = f'{WZ_API}?token={urllib.parse.quote(tok, safe="")}&bio={enc_bio}&region={urllib.parse.quote(reg)}'
+            st, data, r = self._http_json(url, timeout=15)
             if self._bio_success(data):
-                return {'code': 200, 'body': self._norm_bio_resp(data)}
-            msg = data.get('message') or data.get('error') or data.get('server_response')
-            if not msg and data.get('status_code'):
-                msg = f'service status {data["status_code"]}'
-            if msg and last_msg == 'Bio update failed':
-                last_msg = str(msg).strip()
-            if data.get('status_code'):
-                last_code = data.get('status_code')
+                return True, self._norm_bio_resp(data), ''
+            if isinstance(data, dict):
+                msg = data.get('message') or data.get('error') or ''
+                if not msg and data.get('status_code'):
+                    msg = f'HTTP {data["status_code"]}'
+                return False, None, msg or f'HTTP {st}'
+            return False, None, (r or '').strip()[:140] or f'HTTP {st}'
 
-        return {'code': 200, 'body': {'success': False, 'error': last_msg, 'code': last_code}}
+        def call_fftools(tok):
+            st, data, r = self._http_json(
+                FFTOOLS_BIO_API, method='POST',
+                body={'token': tok, 'bio': bio},
+                headers={'Origin': 'https://www.fftools.site', 'Referer': 'https://www.fftools.site/free-fire-long-bio'},
+                timeout=15)
+            if isinstance(data, dict):
+                if data.get('success') is True:
+                    return True, self._norm_bio_resp(data), ''
+                return False, None, str(data.get('error') or data.get('message') or '').strip() or f'HTTP {st}'
+            return False, None, (r or '').strip()[:140] or f'HTTP {st}'
+
+        def call_ffutils(access):
+            if not FF_BIO_KEY:
+                return False, None, ''
+            url = (f'{FFUTILS_BIO_API}?access_token={urllib.parse.quote(access, safe="")}'
+                   f'&bio={enc_bio}&key={urllib.parse.quote(FF_BIO_KEY, safe="")}')
+            st, data, r = self._http_json(url, timeout=15)
+            if self._bio_success(data):
+                return True, self._norm_bio_resp(data), ''
+            if isinstance(data, dict):
+                return False, None, str(data.get('message') or data.get('error') or '') or f'HTTP {st}'
+            return False, None, f'HTTP {st}'
+
+        def eat_to_access(eat):
+            st, data, r = self._http_json(EAT_RUN_API + urllib.parse.quote(eat, safe=''), timeout=15)
+            if isinstance(data, dict) and data.get('access_token'):
+                return data['access_token']
+            return ''
+
+        if kind == 'jwt':
+            steps = [
+                lambda: call_xnf(jwt=raw),
+                lambda: call_fftools(raw),
+                lambda: call_wz(raw),
+            ]
+        elif kind == 'eat':
+            def via_eat():
+                acc = eat_to_access(raw)
+                if not acc:
+                    return False, None, ''
+                ok, payload, err = call_xnf(access=acc)
+                if ok:
+                    return True, payload, ''
+                jwt = self._jwt_from_access(acc)
+                if jwt:
+                    ok2, payload2, err2 = call_xnf(jwt=jwt)
+                    if ok2:
+                        return True, payload2, ''
+                    ok3, payload3, err3 = call_wz(jwt)
+                    if ok3:
+                        return True, payload3, ''
+                return False, None, err
+            steps = [via_eat, lambda: call_fftools(raw), lambda: call_wz(raw)]
+        else:
+            def via_access():
+                ok, payload, err = call_xnf(access=raw)
+                if ok:
+                    return True, payload, ''
+                jwt = self._jwt_from_access(raw)
+                if jwt:
+                    ok2, payload2, err2 = call_xnf(jwt=jwt)
+                    if ok2:
+                        return True, payload2, ''
+                    ok3, payload3, err3 = call_wz(jwt)
+                    if ok3:
+                        return True, payload3, ''
+                return False, None, err
+            steps = [via_access, lambda: call_fftools(raw), lambda: call_wz(raw)]
+            if FF_BIO_KEY:
+                steps.append(lambda: call_ffutils(raw))
+
+        errors = []
+        for step in steps:
+            try:
+                ok, payload, err = step()
+            except Exception as e:
+                ok, payload, err = False, None, str(e)
+            if ok and payload:
+                return {'code': 200, 'body': payload}
+            if err:
+                errors.append(str(err).strip())
+
+        combined = ' | '.join(errors).lower()
+        if any(k in combined for k in ('invalid', 'expired', 'unauthorized', '401', '403', 'open_id', 'jwt', 'convert', 'login', 'token')):
+            msg = 'Invalid or expired token'
+        elif errors:
+            msg = 'Bio service abhi offline hai. Thodi der baad try karo.'
+        else:
+            msg = 'Bio update failed'
+        return {'code': 200, 'body': {'success': False, 'error': msg, 'details': errors[:6]}}
 
     def _bio_success(self, data):
         if not isinstance(data, dict):
@@ -652,9 +801,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         br = r.get('bio_update') or {}
         return {
             'success': True,
-            'nickname': r.get('account_nickname') or r.get('nickname') or br.get('nickname') or '',
+            'nickname': r.get('account_nickname') or r.get('nickname') or r.get('name') or br.get('nickname') or '',
             'uid': str(r.get('account_id') or r.get('uid') or br.get('uid') or ''),
-            'region': r.get('region') or br.get('region') or '',
+            'region': r.get('region') or r.get('region_used') or br.get('region') or '',
             'platform': r.get('platform') or br.get('platform') or ''
         }
 
