@@ -1216,6 +1216,8 @@ function updateBioResult(kind,html,keep){
     setTimeout(function(){ el.className='bio-result'; },6000);
   }
 }
+function escBioHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
 async function updateBio(){
   const token=bioTokenInp.value.trim();
   const bio=document.getElementById('bioText').value.trim();
@@ -1241,9 +1243,9 @@ async function updateBio(){
 
     if(data.success){
       let info='<h4><i class="fas fa-check-circle" style="color:#4ade80"></i> BIO UPDATED SUCCESSFULLY!</h4>';
-      if(data.nickname)info+='Nickname: <b style="color:#fff">'+data.nickname+'</b><br>';
-      if(data.uid)info+='UID: <b style="color:#fff">'+data.uid+'</b><br>';
-      if(data.region)info+='Region: <b style="color:#fff">'+data.region+'</b><br>';
+      if(data.nickname)info+='Nickname: <b style="color:#fff">'+escBioHtml(data.nickname)+'</b><br>';
+      if(data.uid)info+='UID: <b style="color:#fff">'+escBioHtml(data.uid)+'</b><br>';
+      if(data.region)info+='Region: <b style="color:#fff">'+escBioHtml(data.region)+'</b><br>';
       updateBioResult('success', info);
       document.getElementById('bioPreview').innerHTML=renderBioPreview(bio);
     }else{

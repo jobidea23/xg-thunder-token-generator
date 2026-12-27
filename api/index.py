@@ -2,6 +2,7 @@ import os
 import re
 import json
 import time
+import base64
 import hashlib
 import hmac
 import secrets
@@ -48,6 +49,7 @@ WZ_API = 'https://wzlongsign.vercel.app/updatebio'
 FFTOOLS_BIO_API = 'https://www.fftools.site/api/update-bio'
 FFUTILS_BIO_API = 'https://bio.ffutils.tech/api/update_bio'
 BACKUP_API = 'https://access.killersharmabot.online/access'
+PLAYER_INFO_API = 'https://info.xnflive.in/api/public/player-info?uid='
 MAX_BIO_LEN = 280
 
 redis = Redis(url=REDIS_URL, token=REDIS_TOKEN) if (Redis and REDIS_URL and REDIS_TOKEN) else None
@@ -461,10 +463,30 @@ def _http_json(url, method='GET', body=None, timeout=20, headers=None):
         return status, None, raw
 
 
-def _jwt_from_access(access):
+def _backup_profile(access):
+    """Backup API: returns full profile dict including working JWT in `token`."""
+    if not access:
+        return {}
+    try:
+        status, data, raw = _http_json(
+            f'{BACKUP_API}?access_token={urllib.parse.quote(access, safe="")}', timeout=15)
+        if isinstance(data, dict) and not data.get('error'):
+            return data
+    except Exception:
+        pass
+    return {}
+
+
+def _jwt_from_access(access, profile=None):
     """Convert a Free Fire access token to JWT using live public APIs."""
     if not access:
         return ''
+    if profile is None:
+        profile = _backup_profile(access)
+    if isinstance(profile, dict):
+        jwt = profile.get('token') or profile.get('jwt') or ''
+        if isinstance(jwt, str) and jwt.count('.') == 2:
+            return jwt
     enc = urllib.parse.quote(access, safe='')
     for url in (JWT_API + enc, JWT_API_BACKUP + enc):
         try:
@@ -479,6 +501,44 @@ def _jwt_from_access(access):
         if isinstance(jwt, str) and jwt.count('.') == 2:
             return jwt
     return ''
+
+
+def _jwt_uid(jwt):
+    try:
+        part = str(jwt).split('.')[1]
+        part += '=' * (-len(part) % 4)
+        data = json.loads(base64.urlsafe_b64decode(part.encode()).decode('utf-8', 'replace'))
+        return str(data.get('account_id') or data.get('uid') or '')
+    except Exception:
+        return ''
+
+
+def _player_info(uid):
+    if not uid:
+        return {}
+    try:
+        st, data, raw = _http_json(
+            f'{PLAYER_INFO_API}{urllib.parse.quote(str(uid))}', timeout=15)
+        if isinstance(data, dict):
+            return data.get('basicInfo') or {}
+    except Exception:
+        pass
+    return {}
+
+
+def _ff_item_url(item_id):
+    return f'https://ffitems.devhubx.org/items/{item_id}' if item_id else None
+
+
+def _banner_url(head_pic, banner_id, nickname, level):
+    if head_pic and banner_id and nickname and level is not None:
+        return (
+            'https://image.killersharmabot.online/banner-image?headPic=' +
+            str(head_pic) + '&bannerId=' + str(banner_id) +
+            '&name=' + urllib.parse.quote(str(nickname)) +
+            '&level=' + str(level)
+        )
+    return None
 
 
 def _fetch_all(eat):
@@ -508,10 +568,35 @@ def _fetch_all(eat):
     except Exception as e:
         out['errors']['access'] = str(e)
 
-    # --- Access Token -> JWT ---
+    # --- Backup API: rich profile data + JWT (`token`) ---
+    prof = {}
+    if out['access_token']:
+        try:
+            prof = _backup_profile(out['access_token'])
+            if prof:
+                out['nickname'] = prof.get('nickname') or out['nickname']
+                out['region'] = prof.get('lockRegion') or prof.get('noti_region') or prof.get('region') or out['region']
+                out['account_id'] = str(prof.get('accountId') or prof.get('account_id') or out['account_id'] or '')
+                if prof.get('token'):
+                    out['jwt_token'] = prof['token']
+                head_pic = prof.get('headPic') or prof.get('headpic')
+                banner_id = prof.get('bannerId') or prof.get('banner_id')
+                level = prof.get('level')
+                if head_pic:
+                    out['headPic'] = head_pic
+                    out['avatar_url'] = _ff_item_url(head_pic)
+                if banner_id:
+                    out['bannerId'] = banner_id
+                    out['banner_bg'] = _ff_item_url(banner_id)
+                if level is not None:
+                    out['level'] = level
+        except Exception as e:
+            out['errors']['backup'] = str(e)
+
+    # --- Access Token -> JWT fallback converters ---
     if out['access_token'] and not out['jwt_token']:
         try:
-            jwt = _jwt_from_access(out['access_token'])
+            jwt = _jwt_from_access(out['access_token'], prof)
             if jwt:
                 out['jwt_token'] = jwt
             else:
@@ -519,39 +604,24 @@ def _fetch_all(eat):
         except Exception as e:
             out['errors']['jwt'] = str(e)
 
-    # --- Backup API (rich profile data: headPic, bannerId, level) ---
-    if out['access_token']:
-        try:
-            acc_enc = urllib.parse.quote(out['access_token'], safe='')
-            status, data, raw = _http_json(f'{BACKUP_API}?access_token={acc_enc}', timeout=20)
-            if isinstance(data, dict) and not data.get('error'):
-                out['nickname'] = data.get('nickname') or out['nickname']
-                out['region'] = data.get('lockRegion') or data.get('noti_region') or data.get('region') or out['region']
-                out['account_id'] = str(data.get('accountId') or data.get('account_id') or out['account_id'] or '')
-                if data.get('token') and not out['jwt_token']:
-                    out['jwt_token'] = data['token']
-                head_pic = data.get('headPic') or data.get('headpic')
-                banner_id = data.get('bannerId') or data.get('banner_id')
-                level = data.get('level')
-                if head_pic:
-                    out['headPic'] = head_pic
-                    out['avatar_url'] = f'https://ffitems.devhubx.org/items/{head_pic}'
-                if banner_id:
-                    out['bannerId'] = banner_id
-                    out['banner_bg'] = f'https://ffitems.devhubx.org/items/{banner_id}'
-                if level is not None:
-                    out['level'] = level
-                if head_pic and banner_id and out.get('nickname') and level is not None:
-                    out['banner_url'] = (
-                        'https://image.killersharmabot.online/banner-image?headPic=' +
-                        str(head_pic) + '&bannerId=' + str(banner_id) +
-                        '&name=' + urllib.parse.quote(str(out['nickname'])) +
-                        '&level=' + str(level)
-                    )
-            elif isinstance(data, dict) and data.get('error'):
-                out['errors']['backup'] = data['error']
-        except Exception as e:
-            out['errors']['backup'] = str(e)
+    # --- Clean profile enrichment via player-info API ---
+    uid = out['account_id'] or _jwt_uid(out['jwt_token'])
+    if out['access_token'] and uid:
+        info = _player_info(uid)
+        if info:
+            out['account_id'] = str(info.get('accountId') or uid)
+            out['nickname'] = info.get('nickname') or out['nickname']
+            out['region'] = info.get('region') or out['region']
+            if info.get('headPic'):
+                out['headPic'] = info['headPic']
+                out['avatar_url'] = _ff_item_url(info['headPic'])
+            if info.get('bannerId'):
+                out['bannerId'] = info['bannerId']
+                out['banner_bg'] = _ff_item_url(info['bannerId'])
+            if info.get('level') is not None:
+                out['level'] = info['level']
+
+    out['banner_url'] = _banner_url(out['headPic'], out['bannerId'], out['nickname'], out['level'])
 
     if not out['access_token'] and not out['jwt_token'] and out['errors']:
         out['error'] = '; '.join(out['errors'].values())
@@ -588,11 +658,22 @@ def _norm_bio_resp(r):
     }
 
 
+def _bio_payload_clean(payload):
+    """Replace garbled XNF name/region with clean player-info data when possible."""
+    uid = str(payload.get('uid') or '')
+    if uid:
+        info = _player_info(uid)
+        if info:
+            payload['nickname'] = info.get('nickname') or payload.get('nickname') or ''
+            payload['region'] = info.get('region') or payload.get('region') or ''
+    return payload
+
+
 def _xnf_result(status, data, raw):
     """Parse xnf-bio-api response -> (ok, payload, err)."""
     if isinstance(data, dict):
         if data.get('success') is True:
-            return True, _norm_bio_resp(data), ''
+            return True, _bio_payload_clean(_norm_bio_resp(data)), ''
         err = data.get('error') or ''
         if not err and data.get('server_response'):
             try:
@@ -611,10 +692,11 @@ def _xnf_result(status, data, raw):
         if status == 200 and st and 'success' in st.lower():
             uid = re.search(r'UID\s*:-\s*([^\r\n]+)', txt, re.I)
             reg = re.search(r'REGION:-\s*([^\r\n]+)', txt, re.I)
-            return True, {'success': True, 'nickname': '',
-                          'uid': (uid.group(1).strip() if uid else ''),
-                          'region': (reg.group(1).strip() if reg else ''),
-                          'platform': ''}, ''
+            payload = {'success': True, 'nickname': '',
+                       'uid': (uid.group(1).strip() if uid else ''),
+                       'region': (reg.group(1).strip() if reg else ''),
+                       'platform': ''}
+            return True, _bio_payload_clean(payload), ''
         return False, None, (st or txt[:140])
     return False, None, f'HTTP {status}'
 
@@ -702,32 +784,34 @@ def _update_bio(token, bio, region=''):
             acc = eat_to_access(raw)
             if not acc:
                 return False, None, ''
+            jwt = _jwt_from_access(acc)
+            if jwt:
+                ok, payload, err = call_xnf(jwt=jwt)
+                if ok:
+                    return True, payload, ''
+                ok2, payload2, err2 = call_wz(jwt)
+                if ok2:
+                    return True, payload2, ''
+                return False, None, err or err2
             ok, payload, err = call_xnf(access=acc)
             if ok:
                 return True, payload, ''
-            jwt = _jwt_from_access(acc)
-            if jwt:
-                ok2, payload2, err2 = call_xnf(jwt=jwt)
-                if ok2:
-                    return True, payload2, ''
-                ok3, payload3, err3 = call_wz(jwt)
-                if ok3:
-                    return True, payload3, ''
             return False, None, err
         steps = [via_eat, lambda: call_fftools(raw), lambda: call_wz(raw)]
     else:
         def via_access():
+            jwt = _jwt_from_access(raw)
+            if jwt:
+                ok, payload, err = call_xnf(jwt=jwt)
+                if ok:
+                    return True, payload, ''
+                ok2, payload2, err2 = call_wz(jwt)
+                if ok2:
+                    return True, payload2, ''
+                return False, None, err or err2
             ok, payload, err = call_xnf(access=raw)
             if ok:
                 return True, payload, ''
-            jwt = _jwt_from_access(raw)
-            if jwt:
-                ok2, payload2, err2 = call_xnf(jwt=jwt)
-                if ok2:
-                    return True, payload2, ''
-                ok3, payload3, err3 = call_wz(jwt)
-                if ok3:
-                    return True, payload3, ''
             return False, None, err
         steps = [via_access, lambda: call_fftools(raw), lambda: call_wz(raw)]
         if FF_BIO_KEY:
