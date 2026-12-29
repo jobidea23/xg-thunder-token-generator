@@ -183,6 +183,60 @@ body{
   width:100%;margin-top:18px;border-radius:13px;padding:16px;
   font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;
 }
+/* Premium Yes, Continue button: layered gloss, animated gradient border + sheen */
+#yesContinueBtn{
+  position:relative;overflow:hidden;isolation:isolate;
+  margin-top:20px;border-radius:16px;padding:17px 22px;
+  font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:800;
+  letter-spacing:2.8px;text-transform:uppercase;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  border:1.5px solid transparent;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.07) 36%,rgba(255,255,255,0) 58%) padding-box,
+    linear-gradient(110deg,#5b21b6 0%,#a21caf 26%,#7c3aed 50%,#d946ef 74%,#6d28d9 100%) padding-box,
+    linear-gradient(120deg,#f5d0fe 0%,#a78bfa 26%,#37ff8b 52%,#e879f9 76%,#f5d0fe 100%) border-box;
+  background-size:100% 100%,220% 100%,260% 100%;
+  background-position:0 0,0% 50%,0% 50%;
+  animation:premiumBtnBg 5.5s linear infinite;
+  box-shadow:
+    0 16px 38px -12px rgba(217,70,239,0.85),
+    0 4px 18px rgba(139,92,246,0.55),
+    0 0 0 1px rgba(255,255,255,0.10) inset,
+    0 1px 0 rgba(255,255,255,0.55) inset,
+    0 -12px 22px rgba(3,0,20,0.42) inset;
+  text-shadow:0 1px 8px rgba(3,0,20,0.6);
+  transition:transform .25s cubic-bezier(.2,.8,.25,1),box-shadow .3s ease,filter .3s ease;
+}
+#yesContinueBtn::after{
+  content:"";position:absolute;top:-20%;left:-140%;width:42%;height:140%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,0.52),transparent);
+  transform:skewX(-24deg);
+  animation:btnSheen 3s ease-in-out infinite;
+  pointer-events:none;
+}
+#yesContinueBtn i{
+  position:relative;z-index:1;
+  width:28px;height:28px;border-radius:50%;
+  display:inline-grid;place-items:center;
+  font-size:11px;color:#fff;
+  background:rgba(3,0,20,0.38);
+  border:1px solid rgba(255,255,255,0.28);
+  box-shadow:0 0 14px rgba(3,0,20,0.35),inset 0 1px 0 rgba(255,255,255,0.25);
+  transition:transform .25s ease,background .25s ease;
+}
+#yesContinueBtn:hover{
+  transform:translateY(-3px) scale(1.012);
+  box-shadow:
+    0 22px 50px -12px rgba(217,70,239,1),
+    0 6px 24px rgba(139,92,246,0.7),
+    0 0 0 1px rgba(255,255,255,0.16) inset,
+    0 1px 0 rgba(255,255,255,0.68) inset,
+    0 -12px 22px rgba(3,0,20,0.42) inset;
+  filter:saturate(1.12) brightness(1.04);
+}
+#yesContinueBtn:hover i{transform:translateX(4px);background:rgba(3,0,20,0.55);}
+#yesContinueBtn:active{transform:translateY(-1px) scale(.992);}
+#yesContinueBtn:focus-visible{outline:2px solid #37ff8b;outline-offset:3px;}
 .brand-line{
   margin-top:20px;display:flex;align-items:center;gap:10px;
   font-family:'Rajdhani',sans-serif;font-size:10.5px;font-weight:700;
@@ -494,6 +548,10 @@ body{
 @keyframes orbDrift{0%{transform:translate3d(-2%,-2%,0) scale(1);}100%{transform:translate3d(2%,3%,0) scale(1.06);}}
 @keyframes gateScan{0%{top:-32%;opacity:0;}12%{opacity:1;}88%{opacity:1;}100%{top:112%;opacity:0;}}
 @keyframes progressSheen{to{transform:translateX(100%);}}
+@keyframes premiumBtnBg{
+  0%{background-position:0 0,0% 50%,0% 50%;}
+  100%{background-position:0 0,220% 50%,260% 50%;}
+}
 
 /* ===== scrollbar ===== */
 ::-webkit-scrollbar{width:8px;height:8px;}
@@ -520,6 +578,8 @@ body{
   .gate-features{margin-top:12px;gap:6px;}
   .gate-features span{font-size:9px;padding:4px 8px;letter-spacing:1px;}
   .gate-btn{margin-top:16px;padding:15px;font-size:14px;}
+  #yesContinueBtn{margin-top:16px;padding:16px 18px;font-size:15.5px;letter-spacing:2.2px;gap:10px;}
+  #yesContinueBtn i{width:26px;height:26px;font-size:10px;}
   .brand-line{margin-top:16px;font-size:9.5px;letter-spacing:2.8px;}
 
   .main-card{border-radius:20px;}
@@ -554,5 +614,5 @@ body{
 }
 
 @media (prefers-reduced-motion:reduce){
-  .gate-card,.gate-card::before,.gate-scan,.gate-orbs,.logo-ring .ring,.logo-ring .orbit,.gate-title-grad,.hdr-sub,.btn-grad::after,.pulse-dot,.main-card::after,.steps-progress-fill::after,.steps-box,.player-wrap,.error-box,.main-card{animation:none !important;}
+  .gate-card,.gate-card::before,.gate-scan,.gate-orbs,.logo-ring .ring,.logo-ring .orbit,.gate-title-grad,.hdr-sub,.btn-grad::after,#yesContinueBtn,#yesContinueBtn::after,.pulse-dot,.main-card::after,.steps-progress-fill::after,.steps-box,.player-wrap,.error-box,.main-card{animation:none !important;}
 }
