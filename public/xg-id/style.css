@@ -179,85 +179,77 @@ body{
 .gate-features span:nth-child(1) i{color:var(--green);}
 .gate-features span:nth-child(2) i{color:#e879f9;}
 .gate-features span:nth-child(3) i{color:#a78bfa;}
-/* ===== Gate slider: tick checkbox, then slide left -> right ===== */
+/* ===== Gate slider: checkbox outside on left, compact >>> handle to drag right ===== */
+.gate-slide-row{display:flex;align-items:center;gap:10px;width:100%;margin-top:20px;}
+.slider-check{
+  width:48px;height:48px;border-radius:13px;flex-shrink:0;padding:0;
+  border:1.5px solid rgba(217,70,239,0.40);
+  background:linear-gradient(180deg,rgba(9,8,24,0.72),rgba(4,2,14,0.82));
+  display:grid;place-items:center;color:transparent;
+  font-size:17px;line-height:1;cursor:pointer;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 12px 28px -14px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.06),0 0 20px rgba(217,70,239,0.10);
+  transition:background .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease,transform .2s ease;
+}
+.slider-check:hover{border-color:#e879f9;transform:translateY(-1px);}
+.slider-check:focus-visible{outline:2px solid #37ff8b;outline-offset:3px;}
+#sliderCheck[aria-checked="true"]{
+  color:#042415;border-color:var(--green);
+  background:linear-gradient(135deg,#16a34a,#37ff8b);
+  box-shadow:0 8px 22px -6px rgba(55,255,139,0.55),0 0 0 1px rgba(55,255,139,0.35),inset 0 1px 0 rgba(255,255,255,0.40);
+}
 .gate-slider{
-  position:relative;width:100%;height:64px;margin-top:20px;
-  border-radius:16px;padding:5px;
+  position:relative;flex:1;height:48px;border-radius:13px;padding:4px;
   display:flex;align-items:center;
   background:linear-gradient(180deg,rgba(9,8,24,0.72),rgba(4,2,14,0.82));
   border:1px solid rgba(217,70,239,0.32);
-  box-shadow:0 14px 34px -14px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.06),0 0 24px rgba(217,70,239,0.10);
-  overflow:hidden;
-  user-select:none;-webkit-user-select:none;
+  box-shadow:0 12px 28px -14px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.06),0 0 20px rgba(217,70,239,0.10);
+  overflow:hidden;user-select:none;-webkit-user-select:none;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   transition:border-color .3s ease,box-shadow .3s ease;
 }
 .gate-slider.checked{
   border-color:rgba(55,255,139,0.36);
-  box-shadow:0 14px 34px -14px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.08),0 0 26px rgba(55,255,139,0.14);
+  box-shadow:0 12px 28px -14px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.08),0 0 24px rgba(55,255,139,0.14);
 }
 .gate-slider.nudge{animation:sliderNudge .42s ease;}
 .gate-slider.done{
   border-color:rgba(55,255,139,0.75);
-  box-shadow:0 0 40px rgba(55,255,139,0.35),inset 0 0 24px rgba(55,255,139,0.15);
+  box-shadow:0 0 36px rgba(55,255,139,0.35),inset 0 0 20px rgba(55,255,139,0.15);
 }
 .slider-fill{
-  position:absolute;left:5px;top:5px;bottom:5px;width:54px;border-radius:12px;
+  position:absolute;left:4px;top:4px;bottom:4px;width:40px;border-radius:10px;
   background:linear-gradient(90deg,rgba(124,58,237,0.55),rgba(217,70,239,0.45) 55%,rgba(55,255,139,0.38));
   opacity:0;transition:opacity .25s ease;pointer-events:none;
 }
 .gate-slider.checked .slider-fill{opacity:1;}
-.slider-text{
-  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;
-  padding-left:36px;white-space:nowrap;
-  font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;
-  letter-spacing:1.8px;text-transform:uppercase;color:#c4b5fd;
-  pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,0.8);
-  transition:opacity .2s ease,color .3s ease;
-}
-.gate-slider.checked .slider-text{color:#e2e8f0;}
-.slider-text i{font-size:10px;color:#e879f9;transition:color .3s ease;}
-.gate-slider.checked .slider-text i{color:var(--green);}
-.gate-slider.done .slider-text{color:#d7fbe6;}
 .slider-handle{
-  position:relative;z-index:2;width:54px;height:54px;border-radius:13px;
-  display:flex;align-items:center;justify-content:center;gap:5px;
+  position:relative;z-index:2;width:40px;height:40px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
   background:linear-gradient(135deg,#7c3aed 0%,#b026e0 48%,#d946ef 100%);
-  box-shadow:0 6px 18px -4px rgba(217,70,239,0.6),inset 0 1px 0 rgba(255,255,255,0.30);
-  cursor:pointer;touch-action:none;
-  transition:box-shadow .25s ease,filter .25s ease;
+  box-shadow:0 5px 14px -3px rgba(217,70,239,0.6),inset 0 1px 0 rgba(255,255,255,0.30);
+  cursor:pointer;touch-action:none;opacity:.78;
+  transition:box-shadow .25s ease,filter .25s ease,opacity .25s ease;
   will-change:transform;
 }
 .gate-slider.checked .slider-handle{
-  cursor:grab;
+  cursor:grab;opacity:1;
   background:linear-gradient(135deg,#6d28d9 0%,#a21caf 48%,#d946ef 100%);
-  box-shadow:0 8px 22px -4px rgba(217,70,239,0.75),0 0 0 1px rgba(55,255,139,0.5),inset 0 1px 0 rgba(255,255,255,0.32);
+  box-shadow:0 7px 18px -3px rgba(217,70,239,0.75),0 0 0 1px rgba(55,255,139,0.5),inset 0 1px 0 rgba(255,255,255,0.32);
   animation:handlePulse 1.8s ease-in-out infinite;
 }
 .gate-slider.dragging .slider-handle{cursor:grabbing;animation:none;filter:brightness(1.08);}
 .gate-slider.done .slider-handle{
-  cursor:default;animation:none;
+  cursor:default;opacity:1;animation:none;
   background:linear-gradient(135deg,#16a34a,#37ff8b);
-  box-shadow:0 8px 26px -4px rgba(55,255,139,0.8),inset 0 1px 0 rgba(255,255,255,0.45);
+  box-shadow:0 7px 22px -3px rgba(55,255,139,0.8),inset 0 1px 0 rgba(255,255,255,0.45);
 }
-.slider-check{
-  width:22px;height:22px;border-radius:6px;flex-shrink:0;padding:0;
-  border:1.8px solid rgba(255,255,255,0.85);
-  background:rgba(3,0,20,0.30);
-  display:grid;place-items:center;
-  color:transparent;font-size:11px;line-height:1;
-  cursor:pointer;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,0.35);
-  transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease;
+.slider-arrows{
+  font-family:'Rajdhani',sans-serif;font-weight:800;font-size:17px;
+  letter-spacing:-1.5px;line-height:1;color:#fff;
+  text-shadow:0 1px 4px rgba(0,0,0,0.4);pointer-events:none;
 }
-.slider-check:hover{border-color:#fff;transform:scale(1.06);}
-.gate-slider.checked .slider-check{
-  background:var(--green);border-color:var(--green);color:#042415;
-  box-shadow:0 0 14px rgba(55,255,139,0.65),inset 0 1px 0 rgba(255,255,255,0.35);
-}
-.slider-grip{font-size:9px;color:rgba(255,255,255,0.88);pointer-events:none;}
-.gate-slider.checked .slider-grip{animation:gripNudge 1.4s ease-in-out infinite;}
-.gate-slider.done .slider-grip{display:none;}
+.gate-slider.checked .slider-arrows{animation:gripNudge 1.4s ease-in-out infinite;}
 .slider-handle:focus-visible{outline:2px solid #37ff8b;outline-offset:3px;}
 
 /* ===== 3-step transition screen (after slider, 6s) ===== */
@@ -683,10 +675,11 @@ body{
   .gate-desc{font-size:11.5px;margin-top:8px;}
   .gate-features{margin-top:12px;gap:6px;}
   .gate-features span{font-size:9px;padding:4px 8px;letter-spacing:1px;}
-  .gate-slider{margin-top:16px;height:60px;border-radius:15px;}
-  .slider-handle{width:50px;height:50px;border-radius:12px;gap:4px;}
-  .slider-text{padding-left:32px;font-size:12px;letter-spacing:1.4px;gap:6px;}
-  .slider-check{width:20px;height:20px;font-size:10px;}
+  .gate-slide-row{margin-top:16px;gap:8px;}
+  .gate-slider{height:44px;border-radius:12px;}
+  .slider-handle{width:36px;height:36px;border-radius:9px;}
+  .slider-arrows{font-size:15px;letter-spacing:-1.2px;}
+  .slider-check{width:44px;height:44px;border-radius:12px;font-size:16px;}
   .brand-line{margin-top:16px;font-size:9.5px;letter-spacing:2.8px;}
 
   .trans-head .logo-ring{--size:76px;--core:62px;}
@@ -731,5 +724,5 @@ body{
 }
 
 @media (prefers-reduced-motion:reduce){
-  .gate-card,.gate-card::before,.gate-scan,.gate-orbs,.logo-ring .ring,.logo-ring .orbit,.gate-title-grad,.hdr-sub,.btn-grad::after,.gate-slider.nudge,.gate-slider.checked .slider-handle,.gate-slider.checked .slider-grip,.pulse-dot,.main-card::after,.steps-progress-fill::after,.steps-box,.player-wrap,.error-box,.main-card{animation:none !important;}
+  .gate-card,.gate-card::before,.gate-scan,.gate-orbs,.logo-ring .ring,.logo-ring .orbit,.gate-title-grad,.hdr-sub,.btn-grad::after,.gate-slider.nudge,.gate-slider.checked .slider-handle,.gate-slider.checked .slider-arrows,.pulse-dot,.main-card::after,.steps-progress-fill::after,.steps-box,.player-wrap,.error-box,.main-card{animation:none !important;}
 }

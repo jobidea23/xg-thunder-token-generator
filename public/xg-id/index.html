@@ -54,12 +54,13 @@
           <span><i class="fas fa-user-check"></i> Accurate</span>
         </div>
 
-        <div id="gateSlider" class="gate-slider" role="group" aria-label="Confirm and slide to continue">
-          <div class="slider-fill" id="sliderFill" aria-hidden="true"></div>
-          <span class="slider-text" id="sliderText"><i class="fas fa-angles-right"></i> Tick &amp; Slide to Continue</span>
-          <div class="slider-handle" id="sliderHandle" role="slider" tabindex="0" aria-label="Slide to continue" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <button type="button" id="sliderCheck" class="slider-check" role="checkbox" aria-checked="false" aria-label="Confirm checkbox"><i class="fas fa-check"></i></button>
-            <span class="slider-grip" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+        <div class="gate-slide-row">
+          <button type="button" id="sliderCheck" class="slider-check" role="checkbox" aria-checked="false" aria-label="Confirm checkbox"><i class="fas fa-check"></i></button>
+          <div id="gateSlider" class="gate-slider" role="group" aria-label="Slide to continue">
+            <div class="slider-fill" id="sliderFill" aria-hidden="true"></div>
+            <div class="slider-handle" id="sliderHandle" role="slider" tabindex="0" aria-label="Slide to continue" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span class="slider-arrows" aria-hidden="true">&gt;&gt;&gt;</span>
+            </div>
           </div>
         </div>
         <div class="brand-line"><span></span> XG THUNDER &middot; RAJ <span></span></div>

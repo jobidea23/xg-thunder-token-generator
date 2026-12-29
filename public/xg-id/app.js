@@ -93,7 +93,6 @@
   var handle = $('sliderHandle');
   var checkBtn = $('sliderCheck');
   var fill = $('sliderFill');
-  var sliderText = $('sliderText');
 
   if (slider && handle && checkBtn && gate && main) {
     var checked = false;
@@ -103,7 +102,7 @@
     var startPos = 0;
 
     var maxSlide = function () {
-      return Math.max(0, slider.clientWidth - handle.offsetWidth - 10);
+      return Math.max(0, slider.clientWidth - handle.offsetWidth - 8);
     };
 
     var setSlide = function (px) {
@@ -112,10 +111,6 @@
       handle.style.transform = 'translateX(' + pos + 'px)';
       if (fill) fill.style.width = (handle.offsetWidth + pos) + 'px';
       handle.setAttribute('aria-valuenow', String(max > 0 ? Math.round((pos / max) * 100) : 0));
-      if (sliderText) {
-        var op = max > 0 ? 1 - Math.min(1, pos / (max * 0.5)) : 1;
-        sliderText.style.opacity = String(op);
-      }
     };
 
     var nudge = function () {
@@ -132,10 +127,6 @@
       slider.classList.remove('dragging');
       slider.classList.add('done');
       setSlide(maxSlide());
-      if (sliderText) {
-        sliderText.style.opacity = '1';
-        sliderText.innerHTML = '<i class="fas fa-check"></i> Verified';
-      }
       handle.setAttribute('aria-valuenow', '100');
       setTimeout(enterTransition, 320);
     };
@@ -147,7 +138,6 @@
       checked = true;
       slider.classList.add('checked');
       checkBtn.setAttribute('aria-checked', 'true');
-      if (sliderText) sliderText.innerHTML = 'Slide to Continue <i class="fas fa-arrow-right"></i>';
       setSlide(0);
     });
 
