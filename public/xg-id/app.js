@@ -6,22 +6,206 @@
 
   var $ = function (id) { return document.getElementById(id); };
 
-  /* ---------------- Gate: Yes, Continue ---------------- */
+  /* ---------------- Gate: tick checkbox, then slide left -> right ---------------- */
   var gate = $('gateScreen');
   var main = $('mainScreen');
-  var yesBtn = $('yesContinueBtn');
+  var gateDone = false;
 
-  if (yesBtn && gate && main) {
-    yesBtn.addEventListener('click', function () {
-      if (yesBtn.disabled) return;
-      yesBtn.disabled = true;
+  /* ---------------- 3-step transition (visual only, 2s per step = 6s) ---------------- */
+  var transScreen = $('transitionScreen');
+  var transSteps = document.querySelectorAll('#transSteps .tstep');
+  var transProgress = $('transProgress');
+  var transCount = $('transStepCount');
+  var TRANS_STEP_MS = 2000;
+
+  function paintTrans(activeIdx, doneCount) {
+    for (var i = 0; i < transSteps.length; i++) {
+      var el = transSteps[i];
+      var icon = el.querySelector('.tstep-state i');
+      el.classList.remove('active', 'done');
+      if (i < doneCount) {
+        el.classList.add('done');
+        if (icon) icon.className = 'fas fa-check';
+      } else if (i === activeIdx) {
+        el.classList.add('active');
+        if (icon) icon.className = 'fas fa-spinner fa-spin';
+      } else if (icon) {
+        icon.className = 'far fa-circle';
+      }
+    }
+    var total = transSteps.length || 3;
+    if (transCount) {
+      var shown = activeIdx >= 0 ? activeIdx + 1 : doneCount;
+      transCount.textContent = Math.min(total, shown) + ' / ' + total;
+    }
+  }
+
+  function enterTransition() {
+    if (!transScreen || !transSteps.length) {
       gate.classList.add('leaving');
       setTimeout(function () {
         gate.classList.add('gone');
         main.classList.remove('hidden');
         window.scrollTo(0, 0);
       }, 400);
+      return;
+    }
+
+    gate.classList.add('leaving');
+    setTimeout(function () {
+      gate.classList.add('gone');
+      transScreen.classList.remove('hidden');
+      window.scrollTo(0, 0);
+
+      paintTrans(0, 0);
+      if (transProgress) {
+        transProgress.style.transition = 'none';
+        transProgress.style.width = '0%';
+        void transProgress.offsetWidth;
+        transProgress.style.transition = 'width ' + (TRANS_STEP_MS * transSteps.length) + 'ms linear';
+        transProgress.style.width = '100%';
+      }
+
+      var total = transSteps.length;
+      for (var i = 1; i < total; i++) {
+        (function (idx) {
+          setTimeout(function () { paintTrans(idx, idx); }, idx * TRANS_STEP_MS);
+        })(i);
+      }
+
+      // All 3 steps done after 6 seconds -> reveal main interface.
+      setTimeout(function () {
+        paintTrans(-1, total);
+        setTimeout(function () {
+          transScreen.classList.add('leaving');
+          setTimeout(function () {
+            transScreen.classList.add('hidden');
+            transScreen.classList.remove('leaving');
+            main.classList.remove('hidden');
+            window.scrollTo(0, 0);
+          }, 400);
+        }, 350);
+      }, total * TRANS_STEP_MS);
+    }, 400);
+  }
+
+  var slider = $('gateSlider');
+  var handle = $('sliderHandle');
+  var checkBtn = $('sliderCheck');
+  var fill = $('sliderFill');
+  var sliderText = $('sliderText');
+
+  if (slider && handle && checkBtn && gate && main) {
+    var checked = false;
+    var dragging = false;
+    var pos = 0;
+    var startX = 0;
+    var startPos = 0;
+
+    var maxSlide = function () {
+      return Math.max(0, slider.clientWidth - handle.offsetWidth - 10);
+    };
+
+    var setSlide = function (px) {
+      var max = maxSlide();
+      pos = Math.max(0, Math.min(max, px));
+      handle.style.transform = 'translateX(' + pos + 'px)';
+      if (fill) fill.style.width = (handle.offsetWidth + pos) + 'px';
+      handle.setAttribute('aria-valuenow', String(max > 0 ? Math.round((pos / max) * 100) : 0));
+      if (sliderText) {
+        var op = max > 0 ? 1 - Math.min(1, pos / (max * 0.5)) : 1;
+        sliderText.style.opacity = String(op);
+      }
+    };
+
+    var nudge = function () {
+      slider.classList.remove('nudge');
+      void slider.offsetWidth;
+      slider.classList.add('nudge');
+      setTimeout(function () { slider.classList.remove('nudge'); }, 460);
+    };
+
+    var completeSlide = function () {
+      if (gateDone) return;
+      gateDone = true; // lock gate interactions
+      dragging = false;
+      slider.classList.remove('dragging');
+      slider.classList.add('done');
+      setSlide(maxSlide());
+      if (sliderText) {
+        sliderText.style.opacity = '1';
+        sliderText.innerHTML = '<i class="fas fa-check"></i> Verified';
+      }
+      handle.setAttribute('aria-valuenow', '100');
+      setTimeout(enterTransition, 320);
+    };
+
+    checkBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (gateDone || checked) return;
+      checked = true;
+      slider.classList.add('checked');
+      checkBtn.setAttribute('aria-checked', 'true');
+      if (sliderText) sliderText.innerHTML = 'Slide to Continue <i class="fas fa-arrow-right"></i>';
+      setSlide(0);
     });
+
+    handle.addEventListener('pointerdown', function (e) {
+      if (gateDone) return;
+      if (!checked) {
+        if (e.target && e.target.closest && e.target.closest('#sliderCheck')) return;
+        nudge();
+        return;
+      }
+      if (e.button !== undefined && e.button !== 0) return;
+      dragging = true;
+      startX = e.clientX;
+      startPos = pos;
+      slider.classList.add('dragging');
+      try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+
+    handle.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      setSlide(startPos + (e.clientX - startX));
+    });
+
+    var endDrag = function (e) {
+      if (!dragging) return;
+      dragging = false;
+      slider.classList.remove('dragging');
+      try { if (e && e.pointerId !== undefined) handle.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (pos >= maxSlide() * 0.85) completeSlide();
+      else setSlide(0);
+    };
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
+
+    handle.addEventListener('keydown', function (e) {
+      if (gateDone) return;
+      if (!checked) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); checkBtn.click(); }
+        return;
+      }
+      var max = maxSlide();
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlide(pos + max / 5);
+        if (pos >= max * 0.98) completeSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSlide(pos - max / 5);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        completeSlide();
+      }
+    });
+
+    window.addEventListener('resize', function () {
+      if (!gateDone && !dragging) setSlide(0);
+    }, { passive: true });
   }
 
   /* ---------------- Site settings (logo + provider links) ---------------- */

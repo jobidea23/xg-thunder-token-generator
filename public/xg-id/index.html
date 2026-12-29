@@ -46,7 +46,7 @@
 
         <h1 class="gate-title">Ready To<br><span class="gate-title-grad">Continue?</span></h1>
         <p class="gate-by">by <b>XG THUNDER</b> ( RAJ )</p>
-        <p class="gate-desc">Apni Free Fire ID verify karne ke liye neeche <b>Yes, Continue</b> dabayein.</p>
+        <p class="gate-desc">Apni Free Fire ID verify karne ke liye pehle <b>checkbox tick</b> karein, phir slider ko <b>left se right</b> slide karein.</p>
 
         <div class="gate-features">
           <span><i class="fas fa-shield-halved"></i> Secure</span>
@@ -54,14 +54,69 @@
           <span><i class="fas fa-user-check"></i> Accurate</span>
         </div>
 
-        <button type="button" id="yesContinueBtn" class="btn-grad gate-btn">Yes, Continue <i class="fas fa-arrow-right"></i></button>
+        <div id="gateSlider" class="gate-slider" role="group" aria-label="Confirm and slide to continue">
+          <div class="slider-fill" id="sliderFill" aria-hidden="true"></div>
+          <span class="slider-text" id="sliderText"><i class="fas fa-angles-right"></i> Tick &amp; Slide to Continue</span>
+          <div class="slider-handle" id="sliderHandle" role="slider" tabindex="0" aria-label="Slide to continue" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <button type="button" id="sliderCheck" class="slider-check" role="checkbox" aria-checked="false" aria-label="Confirm checkbox"><i class="fas fa-check"></i></button>
+            <span class="slider-grip" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+          </div>
+        </div>
         <div class="brand-line"><span></span> XG THUNDER &middot; RAJ <span></span></div>
       </div>
     </div>
   </div>
 </main>
 
-<!-- ============ SCREEN 1 : MAIN TERMINAL ============ -->
+<!-- ============ SCREEN 1 : 3-STEP TRANSITION (6s, visual only) ============ -->
+<main id="transitionScreen" class="hidden">
+  <div class="trans-head">
+    <div class="logo-ring">
+      <span class="ring"></span>
+      <span class="ring r2"></span>
+      <div class="core">
+        <img class="site-logo" src="https://plain-apac-prod-public.komododecks.com/202609/10/UJcvrE1pPPPV6GGGwVXK/image.jpg" alt="XG Thunder Logo">
+      </div>
+    </div>
+    <div class="trans-badge"><span class="pulse-dot"></span> Secure Verification</div>
+    <h2 class="trans-title">Please Wait</h2>
+    <p class="trans-sub">Aapka request verify kiya ja raha hai...</p>
+  </div>
+
+  <div class="trans-steps" id="transSteps">
+    <div class="tstep">
+      <span class="tstep-icon"><i class="fas fa-server"></i></span>
+      <div class="tstep-body">
+        <div class="tstep-name">Server Checking</div>
+        <div class="tstep-sub">Connecting to secure server...</div>
+      </div>
+      <span class="tstep-state"><i class="far fa-circle"></i></span>
+    </div>
+    <div class="tstep">
+      <span class="tstep-icon"><i class="fas fa-fingerprint"></i></span>
+      <div class="tstep-body">
+        <div class="tstep-name">Identity Verifying</div>
+        <div class="tstep-sub">Confirming your session securely...</div>
+      </div>
+      <span class="tstep-state"><i class="far fa-circle"></i></span>
+    </div>
+    <div class="tstep">
+      <span class="tstep-icon"><i class="fas fa-bolt"></i></span>
+      <div class="tstep-body">
+        <div class="tstep-name">Interface Loading</div>
+        <div class="tstep-sub">Preparing your portal...</div>
+      </div>
+      <span class="tstep-state"><i class="far fa-circle"></i></span>
+    </div>
+  </div>
+
+  <div class="trans-progress-wrap">
+    <div class="trans-progress"><div class="trans-progress-fill" id="transProgress"></div></div>
+    <div class="trans-meta"><span>Step <b id="transStepCount">1 / 3</b></span><span>Please wait</span></div>
+  </div>
+</main>
+
+<!-- ============ SCREEN 2 : MAIN TERMINAL ============ -->
 <main id="mainScreen" class="hidden">
   <div class="xg-card main-card">
 
