@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#030014">
+<title>XG Thunder — ID Confirmation</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/xg-id/style.css">
+</head>
+<body>
+
+<canvas id="binaryRain" aria-hidden="true"></canvas>
+<div class="bg-vignette" aria-hidden="true"></div>
+
+<!-- ============ SCREEN 0 : YES CONTINUE GATE ============ -->
+<main id="gateScreen">
+  <div class="xg-card gate-card">
+    <div class="logo-ring logo-lg">
+      <span class="ring"></span>
+      <span class="ring r2"></span>
+      <div class="core">
+        <img class="site-logo" src="https://plain-apac-prod-public.komododecks.com/202609/10/UJcvrE1pPPPV6GGGwVXK/image.jpg" alt="XG Thunder Logo">
+      </div>
+    </div>
+    <div class="gate-badge"><span class="pulse-dot"></span> XG THUNDER ID PORTAL</div>
+    <h1 class="hdr-title">Ready To Continue?<br><span class="sub">by XG THUNDER ( RAJ )</span></h1>
+    <p class="gate-desc">Apni Free Fire ID verify karne ke liye neeche <b>Yes, Continue</b> dabayein.</p>
+    <button type="button" id="yesContinueBtn" class="btn-grad gate-btn">Yes, Continue <i class="fas fa-arrow-right"></i></button>
+    <div class="brand-line">XG <span>THUNDER</span> &middot; RAJ</div>
+  </div>
+</main>
+
+<!-- ============ SCREEN 1 : MAIN INTERFACE ============ -->
+<main id="mainScreen" class="hidden">
+  <div class="xg-card main-card">
+
+    <header class="main-head">
+      <div class="logo-ring">
+        <span class="ring"></span>
+        <span class="ring r2"></span>
+        <div class="core">
+          <img class="site-logo" src="https://plain-apac-prod-public.komododecks.com/202609/10/UJcvrE1pPPPV6GGGwVXK/image.jpg" alt="XG Thunder Logo">
+        </div>
+      </div>
+      <h1 class="hdr-title">ID Confirmation<br><span class="sub">by XG THUNDER ( RAJ )</span></h1>
+    </header>
+
+    <!-- Provider login -->
+    <section class="block provider-block">
+      <div class="field-label">Select Provider &amp; Login</div>
+      <div class="providers">
+        <a id="platform-google" href="https://auth.garena.com/universal/oauth?platform=8&response_type=code&locale=en-SG&client_id=100067&redirect_uri=https%3A%2F%2Fapi.ff.garena.co.id%2Fauth%2Fauth%2Fcallback_n%3Fsite%3Dhttps%3A%2F%2Fapi-discountstore.kiosgamer.gameid.garena.co.id%2Foauth%2Fcallback_redirect%2F" target="_blank" rel="noopener" class="provider-btn" aria-label="Login with Google" title="Google">
+          <img src="https://raw.githubusercontent.com/KillerSharmaBot/Eat-Token/refs/heads/main/image/Google.png" alt="Google">
+        </a>
+        <a id="platform-facebook" href="https://auth.garena.com/universal/oauth?platform=3&response_type=code&locale=en-SG&client_id=100067&redirect_uri=https://api.ff.garena.co.id/auth/auth/callback_n?site=https://api-discountstore.kiosgamer.gameid.garena.co.id/oauth/callback_redirect/" target="_blank" rel="noopener" class="provider-btn" aria-label="Login with Facebook" title="Facebook">
+          <img src="https://raw.githubusercontent.com/KillerSharmaBot/Eat-Token/refs/heads/main/image/Facebook.png" alt="Facebook">
+        </a>
+        <a id="platform-apple" href="https://appleid.apple.com/auth/authorize?client_id=com.garena.connect.100067&redirect_uri=https%3A%2F%2Fauth.garena.com%2Foauth%2Flogin%2Fapple&response_mode=form_post&response_type=code+id_token&scope=name+email&state=69507abcacd811f19252da5d42aa8e87-platform%3D10%26response_type%3Dcode%26locale%3Den-SG%26client_id%3D100067%26redirect_uri%3Dhttps%253A%252F%252Fapi.ff.garena.co.id%252Fauth%252Fauth%252Fcallback_n%253Fsite%253Dhttps%253A%252F%252Fapi-discountstore.kiosgamer.gameid.garena.co.id%252Foauth%252Fcallback_redirect%252F%26version%3Duniversal" target="_blank" rel="noopener" class="provider-btn" aria-label="Login with Apple" title="Apple">
+          <i class="fab fa-apple"></i>
+        </a>
+        <a id="platform-x" href="https://auth.garena.com/universal/oauth?platform=11&response_type=code&locale=en-SG&client_id=100067&redirect_uri=https://api.ff.garena.co.id/auth/auth/callback_n?site=https://api-discountstore.kiosgamer.gameid.garena.co.id/oauth/callback_redirect/" target="_blank" rel="noopener" class="provider-btn" aria-label="Login with X" title="X (Twitter)">
+          <img src="https://raw.githubusercontent.com/KillerSharmaBot/Eat-Token/refs/heads/main/image/X.png" alt="X" style="border-radius:50%">
+        </a>
+        <a id="platform-vk" href="https://id.vk.ru/auth?app_id=54473168&device_id=&response_type=code&redirect_uri=https%3A%2F%2Fauth.garena.com%2Funiversal%2Foauth%2Fvk%3Fplatform%3D5%26response_type%3Dcode%26locale%3Den-SG%26client_id%3D100067%26redirect_uri%3Dhttps%3A%2F%2Fapi.ff.garena.co.id%2Fauth%2Fauth%2Fcallback_n%3Fsite%3Dhttps%3A%2F%2Fapi-discountstore.kiosgamer.gameid.garena.co.id%2Foauth%2Fcallback_redirect%2F%26vk_client_id%3D54473168&scope=vkid.personal_info&lang_id=3&scheme=&oauth_version=2&redirect_state=90205a783d264098868d63bc27f17a0e&code_challenge=QW2VNpTbLmnW9ZACal5hCvbmCieS9eiBLFJdLw6Kbb8&code_challenge_method=sha256" target="_blank" rel="noopener" class="provider-btn" aria-label="Login with VK" title="VK">
+          <img src="https://raw.githubusercontent.com/KillerSharmaBot/Eat-Token/refs/heads/main/image/VK.png" alt="VK" style="border-radius:50%">
+        </a>
+      </div>
+    </section>
+
+    <!-- EAT token input -->
+    <section class="block input-block">
+      <div class="input-wrap">
+        <input type="text" id="tokenInp" class="cyber-input" placeholder="Paste kiosgamer URL or Eat token here..." autocomplete="off" spellcheck="false">
+        <button type="button" id="clearBtn" class="clear-btn" aria-label="Clear input" style="display:none"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="support-row"><span>Supports full URL or raw token</span></div>
+    </section>
+
+    <!-- Generate -->
+    <button type="button" id="genBtn" class="btn-grad gen-btn">GENERATE ACCESS <i class="fas fa-arrow-right" style="font-size:12px"></i></button>
+
+    <!-- Error -->
+    <div id="errorBox" class="error-box hidden" role="alert">
+      <i class="fas fa-exclamation-triangle"></i>
+      <div>
+        <h3 id="errTitle">Error</h3>
+        <p id="errMsg">Please try again later.</p>
+      </div>
+    </div>
+
+    <!-- Player result (no tokens shown) -->
+    <div id="playerCard" class="player-wrap hidden">
+      <div class="player-box">
+        <div class="profile-head">Player Profile</div>
+        <div class="banner-frame">
+          <img id="bannerBg" class="banner-bg" alt="Player Banner">
+          <div class="banner-overlay">
+            <img id="bannerAvatar" class="banner-avatar" alt="Player Avatar">
+            <div class="banner-text">
+              <div id="bannerName" class="banner-name">-</div>
+              <div class="banner-level"><i class="fas fa-bolt"></i> <span id="bannerLevel">LEVEL -</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="info-grid">
+          <div class="info-item full">
+            <div class="lbl">Player Name</div>
+            <div class="val" id="pName">-</div>
+          </div>
+          <div class="info-item">
+            <div class="lbl">Player ID</div>
+            <div class="val uid" id="pUid">-</div>
+          </div>
+          <div class="info-item">
+            <div class="lbl">Level</div>
+            <div class="val" id="pLevel">-</div>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="confirmBtn" class="btn-grad confirm-btn"><i class="fas fa-circle-check"></i> Confirm My ID</button>
+    </div>
+
+  </div>
+</main>
+
+<script src="/xg-id/binary.js"></script>
+<script src="/xg-id/app.js"></script>
+</body>
+</html>

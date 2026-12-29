@@ -375,6 +375,26 @@ def admin_page():
     return send_from_directory(PUBLIC_DIR, 'admin.html')
 
 
+XG_ID_DIR = os.path.join(PUBLIC_DIR, 'xg-id')
+
+
+@app.route('/xg-id')
+@app.route('/xg-id/')
+def xg_id_page():
+    return send_from_directory(XG_ID_DIR, 'index.html')
+
+
+@app.route('/xg-id/confirm')
+@app.route('/xg-id/confirm/')
+def xg_id_confirm_page():
+    return send_from_directory(XG_ID_DIR, 'confirm.html')
+
+
+@app.route('/xg-id/<path:filename>')
+def xg_id_static(filename):
+    return send_from_directory(XG_ID_DIR, filename)
+
+
 @app.route('/<path:filename>')
 def static_files(filename):
     ext = os.path.splitext(filename)[1].lower()

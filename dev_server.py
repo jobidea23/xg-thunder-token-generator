@@ -348,6 +348,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._serve_file('admin.html', 'text/html; charset=utf-8')
             return
 
+        if path.path in ('/xg-id', '/xg-id/'):
+            self._serve_static_nested('xg-id', 'index.html')
+            return
+
+        if path.path in ('/xg-id/confirm', '/xg-id/confirm/'):
+            self._serve_static_nested('xg-id', 'confirm.html')
+            return
+
+        if path.path.startswith('/xg-id/'):
+            rel = urllib.parse.unquote(path.path[len('/xg-id/'):])
+            self._serve_static_nested('xg-id', rel)
+            return
+
         if path.path.startswith('/uploads/'):
             self._serve_upload(path.path[len('/uploads/'):])
             return
@@ -721,6 +734,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._send(200, f.read(), ctype)
         except FileNotFoundError:
             self._send(404, b'file not found')
+
+    def _serve_static_nested(self, folder, name):
+        base = os.path.normpath(os.path.join(BASE_DIR, 'public', folder))
+        rel = str(name or '').replace('\\', '/').lstrip('/')
+        fp = os.path.normpath(os.path.join(base, rel))
+        if not (fp == base or fp.startswith(base + os.sep)) or not os.path.isfile(fp):
+            self._send(404, b'file not found')
+            return
+        ctype = mimetypes.guess_type(fp)[0] or 'application/octet-stream'
+        if ctype.startswith('text/') or ctype in ('application/javascript', 'application/json', 'image/svg+xml'):
+            ctype += '; charset=utf-8'
+        with open(fp, 'rb') as f:
+            self._send(200, f.read(), ctype)
 
     def _serve_upload(self, name):
         name = os.path.basename(name)
