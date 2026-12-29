@@ -40,6 +40,21 @@ body{
 /* ===== shared screens / logo / pulses ===== */
 #gateScreen,#mainScreen{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;align-items:center;}
 #gateScreen{max-width:452px;transition:opacity .4s ease,transform .4s ease;}
+/* Soft dim halo behind the gate content so the binary digits stay faint there and text stays crisp.
+   Edges fade fully to transparent, so it reads as atmosphere — not a card/panel. */
+#gateScreen::before{
+  content:"";position:fixed;z-index:0;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  width:min(760px,150vw);height:min(780px,132vh);border-radius:50%;
+  background:radial-gradient(closest-side,
+    rgba(3,0,20,0.88) 0%,
+    rgba(3,0,20,0.78) 42%,
+    rgba(3,0,20,0.48) 64%,
+    rgba(3,0,20,0.16) 82%,
+    transparent 100%);
+  pointer-events:none;
+}
+#gateScreen .gate-card{position:relative;z-index:1;}
 #gateScreen.leaving{opacity:0;transform:translateY(-18px) scale(.97);pointer-events:none;}
 #gateScreen.gone{display:none !important;}
 #mainScreen{max-width:480px;}
