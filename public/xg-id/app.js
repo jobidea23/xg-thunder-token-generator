@@ -95,6 +95,108 @@
     $('playerCard').classList.add('hidden');
   }
 
+  /* ---------------- 5-step verification animation (display only) ---------------- */
+  var stepsBox = $('verifySteps');
+  var stepEls = document.querySelectorAll('#stepsList .vstep');
+  var stepsCount = $('stepsCount');
+  var stepsProgress = $('stepsProgress');
+  var stepTimer = null;
+  var stepTotal = stepEls.length || 5;
+  var stepActive = -1;
+  var stepDone = 0;
+  var STEP_MS = 780;
+
+  function paintSteps() {
+    for (var i = 0; i < stepEls.length; i++) {
+      var el = stepEls[i];
+      var icon = el.querySelector('.vstep-state i');
+      el.classList.remove('active', 'done');
+      if (i < stepDone) {
+        el.classList.add('done');
+        if (icon) icon.className = 'fas fa-check';
+      } else if (i === stepActive) {
+        el.classList.add('active');
+        if (icon) icon.className = 'fas fa-spinner fa-spin';
+      } else if (icon) {
+        icon.className = 'far fa-circle';
+      }
+    }
+    if (stepsCount) {
+      var shown = stepActive >= 0 ? stepActive + 1 : stepDone;
+      stepsCount.textContent = Math.min(stepTotal, shown) + '/' + stepTotal;
+    }
+    if (stepsProgress) {
+      var pct = stepActive >= 0
+        ? ((stepActive + 0.55) / stepTotal) * 100
+        : (stepDone / stepTotal) * 100;
+      stepsProgress.style.width = pct + '%';
+    }
+  }
+
+  function stopStepTimer() {
+    if (stepTimer) { clearInterval(stepTimer); stepTimer = null; }
+  }
+
+  function startSteps() {
+    if (!stepsBox) return;
+    stopStepTimer();
+    stepsBox.classList.remove('hidden', 'leaving');
+    stepActive = 0;
+    stepDone = 0;
+    paintSteps();
+    stepTimer = setInterval(function () {
+      if (stepActive < 0) { stopStepTimer(); return; }
+      if (stepActive >= stepTotal - 1) {
+        // Hold on the final step until the real API response arrives.
+        stopStepTimer();
+        return;
+      }
+      stepDone = stepActive + 1;
+      stepActive++;
+      paintSteps();
+    }, STEP_MS);
+  }
+
+  function abortSteps() {
+    stopStepTimer();
+    if (!stepsBox) return;
+    stepsBox.classList.add('hidden');
+    stepsBox.classList.remove('leaving');
+  }
+
+  function finishSteps() {
+    return new Promise(function (resolve) {
+      if (!stepsBox || stepsBox.classList.contains('hidden')) { resolve(); return; }
+      stopStepTimer();
+
+      function tick() {
+        if (stepActive < 0) {
+          // All steps marked done -> fade the panel out.
+          setTimeout(function () {
+            stepsBox.classList.add('leaving');
+            setTimeout(function () {
+              stepsBox.classList.add('hidden');
+              stepsBox.classList.remove('leaving');
+              resolve();
+            }, 240);
+          }, 420);
+          return;
+        }
+        stepDone = stepActive + 1;
+        if (stepDone < stepTotal) {
+          stepActive = stepDone;
+          paintSteps();
+          setTimeout(tick, 170);
+        } else {
+          stepActive = -1;
+          paintSteps();
+          setTimeout(tick, 170);
+        }
+      }
+      tick();
+    });
+  }
+
   /* ---------------- Convert EAT -> player info only ---------------- */
   async function processToken() {
     var input = tokenInp.value.trim();
@@ -107,6 +209,7 @@
 
     genBtn.disabled = true;
     genBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> GENERATING...';
+    startSteps();
 
     try {
       var response = await fetch(
@@ -115,19 +218,23 @@
       var result = await response.json();
 
       if (result && result.error && String(result.error).indexOf('401') !== -1) {
+        abortSteps();
         showError('Invalid Token', 'Wrong or expired eat token. Please login again.');
         return;
       }
 
       if (!result || (!result.access_token && !result.jwt_token)) {
+        abortSteps();
         showError('Conversion Failed', (result && result.error) || 'Wrong or expired eat token. Please login again.');
         return;
       }
 
+      await finishSteps();
       currentResult = result;
       renderPlayer(result);
       $('playerCard').classList.remove('hidden');
     } catch (err) {
+      abortSteps();
       showError('Network Error', 'Failed to connect. Make sure server is running.');
     } finally {
       genBtn.disabled = false;
