@@ -1,5 +1,5 @@
-/* Binary rain background — green 0/1 digits flowing top to bottom.
-   Lightweight canvas animation (throttled ~22fps, DPR capped, pauses on hidden tab). */
+/* Binary rain background — green 0/1 digits always flowing top to bottom.
+   Lightweight canvas animation (throttled ~30fps, DPR capped, pauses only on hidden tab). */
 (function () {
   'use strict';
 
@@ -7,11 +7,6 @@
   if (!canvas) return;
   var ctx = canvas.getContext('2d');
   if (!ctx) return;
-
-  var prefersReduced = false;
-  try {
-    prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch (e) {}
 
   var FONT_STACK = '"Space Grotesk", ui-monospace, "Courier New", monospace';
   var CHARS = '01';
@@ -28,7 +23,7 @@
 
   var rafId = null;
   var lastTs = 0;
-  var FRAME_MS = 45; // ~22 fps: smooth flow without heavy CPU usage
+  var FRAME_MS = 33; // ~30 fps: smooth downward flow, still light on CPU
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -48,30 +43,18 @@
     for (var i = 0; i < columns; i++) {
       var x = i * colW + 2;
       var headY = drops[i] * rowH;
-      for (var k = 1; k <= 14; k++) {
+      for (var k = 1; k <= 20; k++) {
         var yy = headY - k * rowH;
+        if (yy < -rowH) {
+          yy += h + rowH * 2;
+        }
         if (yy < -rowH) continue;
-        var alpha = Math.max(0.02, 0.55 - k * 0.038);
+        var alpha = Math.max(0.02, 0.62 - k * 0.028);
         ctx.fillStyle = 'rgba(55,255,139,' + alpha.toFixed(2) + ')';
         ctx.fillText(randomChar(), x, yy);
       }
-      ctx.fillStyle = Math.random() < 0.18 ? '#e6fff0' : '#7dffb0';
+      ctx.fillStyle = Math.random() < 0.2 ? '#e6fff0' : '#7dffb0';
       ctx.fillText(randomChar(), x, headY);
-    }
-  }
-
-  function drawStatic() {
-    ctx.fillStyle = '#030014';
-    ctx.fillRect(0, 0, w, h);
-    applyFont();
-    for (var i = 0; i < columns; i++) {
-      var x = i * colW + 2;
-      for (var y = 0; y < h; y += rowH) {
-        if (Math.random() < 0.55) {
-          ctx.fillStyle = 'rgba(55,255,139,' + rand(0.12, 0.5).toFixed(2) + ')';
-          ctx.fillText(randomChar(), x, y);
-        }
-      }
     }
   }
 
@@ -95,22 +78,17 @@
     speeds = new Array(columns);
     for (var i = 0; i < columns; i++) {
       drops[i] = Math.floor(Math.random() * Math.ceil(h / rowH));
-      speeds[i] = rand(0.35, 1.15);
+      speeds[i] = rand(0.45, 1.15);
     }
 
     ctx.fillStyle = '#030014';
     ctx.fillRect(0, 0, w, h);
-
-    if (prefersReduced) {
-      drawStatic();
-    } else {
-      primeTrails();
-    }
+    primeTrails();
   }
 
   function draw() {
-    // Soft fade leaves the green trailing digits behind each falling head.
-    ctx.fillStyle = 'rgba(3,0,20,0.14)';
+    // Soft fade leaves the green trailing 0/1 digits behind each falling head.
+    ctx.fillStyle = 'rgba(3,0,20,0.11)';
     ctx.fillRect(0, 0, w, h);
     applyFont();
 
@@ -119,14 +97,15 @@
       var y = drops[i] * rowH;
       var ch = randomChar();
 
-      ctx.fillStyle = Math.random() < 0.18 ? '#e6fff0' : '#7dffb0';
+      ctx.fillStyle = Math.random() < 0.2 ? '#e6fff0' : '#7dffb0';
       ctx.fillText(ch, x, y);
 
       drops[i] += speeds[i];
 
-      if (drops[i] * rowH > h + rowH && Math.random() > 0.975) {
-        drops[i] = -Math.floor(Math.random() * 8);
-        speeds[i] = rand(0.35, 1.2);
+      if (drops[i] * rowH > h + rowH) {
+        // Immediately restart at the top so every column keeps flowing non-stop.
+        drops[i] = -Math.floor(Math.random() * 10);
+        speeds[i] = rand(0.45, 1.15);
       }
     }
   }
@@ -144,27 +123,25 @@
     rafId = requestAnimationFrame(loop);
   }
 
+  function start() {
+    if (rafId !== null || document.hidden) return;
+    lastTs = 0;
+    rafId = requestAnimationFrame(loop);
+  }
+
   var resizeTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       setup();
-      if (!prefersReduced && rafId === null && !document.hidden) {
-        lastTs = 0;
-        rafId = requestAnimationFrame(loop);
-      }
+      start();
     }, 150);
   }, { passive: true });
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && !prefersReduced && rafId === null) {
-      lastTs = 0;
-      rafId = requestAnimationFrame(loop);
-    }
+    if (!document.hidden) start();
   });
 
   setup();
-  if (!prefersReduced) {
-    rafId = requestAnimationFrame(loop);
-  }
+  start();
 })();
