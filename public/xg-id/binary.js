@@ -1,4 +1,5 @@
-/* Binary rain background — green 0/1 digits always flowing top to bottom.
+/* Binary rain background — 0/1 digits always flowing top to bottom.
+   Mostly green with occasional red streams; gentle speed.
    Lightweight canvas animation (throttled ~30fps, DPR capped, pauses only on hidden tab). */
 (function () {
   'use strict';
@@ -10,6 +11,7 @@
 
   var FONT_STACK = '"Space Grotesk", ui-monospace, "Courier New", monospace';
   var CHARS = '01';
+  var RED_CHANCE = 0.15;
 
   var w = 0;
   var h = 0;
@@ -20,6 +22,7 @@
   var columns = 0;
   var drops = [];
   var speeds = [];
+  var isRed = [];
 
   var rafId = null;
   var lastTs = 0;
@@ -38,11 +41,24 @@
     ctx.textBaseline = 'top';
   }
 
+  function trailColor(red, alpha) {
+    return red
+      ? 'rgba(255,72,98,' + alpha.toFixed(2) + ')'
+      : 'rgba(55,255,139,' + alpha.toFixed(2) + ')';
+  }
+
+  function headColor(red) {
+    var hot = Math.random() < 0.2;
+    if (red) return hot ? '#ffe1e6' : '#ff6b81';
+    return hot ? '#e6fff0' : '#7dffb0';
+  }
+
   function primeTrails() {
     applyFont();
     for (var i = 0; i < columns; i++) {
       var x = i * colW + 2;
       var headY = drops[i] * rowH;
+      var red = isRed[i];
       for (var k = 1; k <= 20; k++) {
         var yy = headY - k * rowH;
         if (yy < -rowH) {
@@ -50,10 +66,10 @@
         }
         if (yy < -rowH) continue;
         var alpha = Math.max(0.02, 0.62 - k * 0.028);
-        ctx.fillStyle = 'rgba(55,255,139,' + alpha.toFixed(2) + ')';
+        ctx.fillStyle = trailColor(red, alpha);
         ctx.fillText(randomChar(), x, yy);
       }
-      ctx.fillStyle = Math.random() < 0.2 ? '#e6fff0' : '#7dffb0';
+      ctx.fillStyle = headColor(red);
       ctx.fillText(randomChar(), x, headY);
     }
   }
@@ -76,9 +92,11 @@
 
     drops = new Array(columns);
     speeds = new Array(columns);
+    isRed = new Array(columns);
     for (var i = 0; i < columns; i++) {
       drops[i] = Math.floor(Math.random() * Math.ceil(h / rowH));
-      speeds[i] = rand(0.45, 1.15);
+      speeds[i] = rand(0.28, 0.70);
+      isRed[i] = Math.random() < RED_CHANCE;
     }
 
     ctx.fillStyle = '#030014';
@@ -87,7 +105,7 @@
   }
 
   function draw() {
-    // Soft fade leaves the green trailing 0/1 digits behind each falling head.
+    // Soft fade leaves the trailing 0/1 digits behind each falling head.
     ctx.fillStyle = 'rgba(3,0,20,0.11)';
     ctx.fillRect(0, 0, w, h);
     applyFont();
@@ -96,8 +114,9 @@
       var x = i * colW + 2;
       var y = drops[i] * rowH;
       var ch = randomChar();
+      var red = isRed[i];
 
-      ctx.fillStyle = Math.random() < 0.2 ? '#e6fff0' : '#7dffb0';
+      ctx.fillStyle = headColor(red);
       ctx.fillText(ch, x, y);
 
       drops[i] += speeds[i];
@@ -105,7 +124,8 @@
       if (drops[i] * rowH > h + rowH) {
         // Immediately restart at the top so every column keeps flowing non-stop.
         drops[i] = -Math.floor(Math.random() * 10);
-        speeds[i] = rand(0.45, 1.15);
+        speeds[i] = rand(0.28, 0.70);
+        isRed[i] = Math.random() < RED_CHANCE;
       }
     }
   }
